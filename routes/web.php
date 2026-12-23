@@ -99,36 +99,16 @@ Route::group(['middleware' => 'guest'], function () {
 });
 
 // ==================== ROUTES D'AUTORISATION ====================
-Route::prefix('authorization')->name('authorization.')->middleware('auth')->group(function () {
-    Route::get('/request/{action}/{id?}', [AuthorizationController::class, 'requestForm'])->name('request.form');
-    Route::post('/request', [AuthorizationController::class, 'submitRequest'])->name('request.submit');
-    Route::post('/approve', [AuthorizationController::class, 'approve'])->name('approve');
-    Route::get('/pending', [AuthorizationController::class, 'pendingRequests'])->name('pending')
-        ->middleware('checkrole:Super,Admin');
-});
+// Retirees : AuthorizationController n'a aucune de ces quatre methodes, ces
+// routes ne pouvaient que renvoyer une 500. Rien dans l'interface n'y menait.
 
 // ==================== ROUTES SUPER ADMIN SEULEMENT ====================
 Route::group(['middleware' => ['auth', 'checkrole:Super']], function () {
     Route::resource('user', UserController::class);
 
-    // Routes supplémentaires pour la gestion des utilisateurs
-    Route::prefix('user')->name('user.')->group(function () {
-        // Réinitialisation du mot de passe
-        Route::post('/{user}/reset-password', [UserController::class, 'resetPassword'])
-            ->name('password.reset');
-
-        // Activation/désactivation du compte
-        Route::patch('/{user}/toggle-status', [UserController::class, 'toggleStatus'])
-            ->name('toggle.status');
-
-        // Journal d'activités de l'utilisateur
-        Route::get('/{user}/activity', [UserController::class, 'activity'])
-            ->name('activity');
-
-        // Export des utilisateurs
-        Route::get('/export', [UserController::class, 'export'])
-            ->name('export');
-    });
+    // Routes supplementaires retirees : UserController n'implemente ni
+    // resetPassword, ni toggleStatus, ni activity, ni export. Aucun lien de
+    // l'interface n'y menait, elles ne pouvaient que renvoyer une 500.
 });
 
 // ==================== ROUTES ADMIN + RÉCEPTIONNISTES (AVEC RESTRICTIONS) ====================
@@ -223,7 +203,8 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist', 'ad
     });
     // ==================== STATUTS DE CHAMBRES ====================
     // Seulement pour admins
-    Route::resource('roomstatus', RoomStatusController::class)->middleware('checkrole:Super,Admin');
+    // except('show') : RoomStatusController n'a pas de methode show().
+    Route::resource('roomstatus', RoomStatusController::class)->except(['show'])->middleware('checkrole:Super,Admin');
 
     // ==================== TRANSACTIONS (ACCESSIBLE AUX RÉCEPTIONNISTES) ====================
     Route::prefix('transaction')->name('transaction.')->group(function () {
@@ -294,7 +275,8 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist', 'ad
     });
     // ==================== ÉQUIPEMENTS ====================
     // Seulement pour admins
-    Route::resource('facility', FacilityController::class)->middleware('checkrole:Super,Admin');
+    // except('show') : FacilityController n'a pas de methode show().
+    Route::resource('facility', FacilityController::class)->except(['show'])->middleware('checkrole:Super,Admin');
 
     // ==================== PAIEMENTS (ACCESSIBLE AUX RÉCEPTIONNISTES) ====================
     Route::prefix('payments')->name('payments.')->group(function () {
@@ -310,11 +292,7 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist', 'ad
             Route::delete('/cancel', [PaymentController::class, 'cancel'])->name('cancel')
                 ->middleware('checkrole:Super,Admin');
 
-            // Restauration et export seulement pour admins
-            Route::middleware('checkrole:Super,Admin')->group(function () {
-                Route::post('/restore', [PaymentController::class, 'restore'])->name('restore');
-                Route::post('/expire', [PaymentController::class, 'markAsExpired'])->name('expire');
-            });
+            // Retirees : PaymentController n'a ni restore() ni markAsExpired().
         });
 
         // Export seulement pour admins
@@ -349,7 +327,10 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist', 'ad
         // Routes avec paramètre {cashierSession}
         Route::prefix('sessions/{cashierSession}')->group(function () {
             Route::get('/', [CashierSessionController::class, 'show'])->name('sessions.show');
-            Route::put('/close', [CashierSessionController::class, 'close'])->name('sessions.close');
+            // La cloture passe par destroy() ci-dessous, que l'interface
+            // utilise reellement. La route /close pointait vers une methode
+            // close() inexistante : un second chemin de cloture, casse, sur
+            // des donnees financieres.
 
             // ✅ CORRIGÉ : Ajout du middleware checkrole pour les réceptionnistes
             Route::delete('/', [CashierSessionController::class, 'destroy'])->name('sessions.destroy')
@@ -361,8 +342,7 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist', 'ad
         // Autres routes
         Route::get('/daily-report', [CashierSessionController::class, 'dailyReport'])->name('daily-report');
         Route::get('/dashboard', [CashierSessionController::class, 'dashboard'])->name('dashboard');
-        Route::get('/current-session', [CashierSessionController::class, 'getCurrentSession'])->name('current-session');
-        Route::get('/session-summary', [CashierSessionController::class, 'sessionSummary'])->name('session-summary');
+        // Retirees : getCurrentSession() et sessionSummary() n'existent pas.
     });
 });
 
@@ -502,10 +482,7 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Customer,Housekeep
             Route::get('/conflicts', [AvailabilityController::class, 'showConflicts'])->name('room.conflicts');
         });
 
-        // Réserver sans conflit - avec restrictions
-        Route::post('/reserve-without-conflict', [AvailabilityController::class, 'reserveWithoutConflict'])
-            ->name('reserve.without.conflict')
-            ->middleware('checkrole:Super,Admin,Receptionist');
+        // Retiree : AvailabilityController::reserveWithoutConflict() n'existe pas.
 
         // API AJAX
         Route::get('/check-availability', [AvailabilityController::class, 'checkAvailability'])->name('check.availability');
@@ -559,7 +536,7 @@ Route::prefix('housekeeping')->name('housekeeping.')->middleware(['auth', 'check
     // Rapports et statistiques
     Route::get('/reports', [HousekeepingController::class, 'reports'])->name('reports');
     Route::get('/daily-report', [HousekeepingController::class, 'dailyReport'])->name('daily-report');
-    Route::get('/stats', [HousekeepingController::class, 'stats'])->name('stats');
+    // Retiree : HousekeepingController::stats() n'existe pas (monthly-stats, si).
     Route::get('/schedule', [HousekeepingController::class, 'schedule'])->name('schedule');
     Route::get('/monthly-stats', [HousekeepingController::class, 'monthlyStats'])->name('monthly-stats');
 

@@ -398,6 +398,22 @@ class HousekeepingController extends Controller
     /**
      * Marquer comme nettoyée - AMÉLIORÉ
      */
+    /**
+     * Marquer une chambre comme nettoyee.
+     *
+     * La route housekeeping.mark-cleaned pointait vers cette methode, qui
+     * n'existait pas : les boutons « chambre nettoyee » de la liste rapide,
+     * de la vue mobile et du detail de chambre renvoyaient une erreur 500.
+     *
+     * Le traitement est exactement celui de la fin de nettoyage (statut,
+     * horodatage, agent, journalisation), on s'appuie donc dessus au lieu
+     * de dupliquer la logique et de la laisser diverger.
+     */
+    public function markAsCleaned(Room $room)
+    {
+        return $this->finishCleaning($room);
+    }
+
     public function finishCleaning(Room $room)
     {
         DB::beginTransaction();

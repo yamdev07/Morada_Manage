@@ -1138,11 +1138,17 @@ body {
                             $isDirty = $room->room_status_id == 3;
                         @endphp
                         @if($canClean && $isDirty)
-                        <a href="{{ route('housekeeping.mark-cleaned', $room->id) }}" class="action-btn action-btn--info">
-                            <div class="action-btn__icon"><i class="fas fa-broom"></i></div>
-                            <div class="action-btn__title">Nettoyée</div>
-                            <div class="action-btn__desc">Marquer comme nettoyée</div>
-                        </a>
+                        {{-- La route est en POST : un simple lien renvoyait
+                             « 405 Method Not Allowed ». --}}
+                        <form action="{{ route('housekeeping.mark-cleaned', $room->id) }}"
+                              method="POST" class="d-contents">
+                            @csrf
+                            <button type="submit" class="action-btn action-btn--info">
+                                <div class="action-btn__icon"><i class="fas fa-broom"></i></div>
+                                <div class="action-btn__title">Nettoyée</div>
+                                <div class="action-btn__desc">Marquer comme nettoyée</div>
+                            </button>
+                        </form>
                         @else
                         <button class="action-btn" disabled title="{{ !$canClean ? 'Non autorisé' : 'Chambre déjà nettoyée' }}">
                             <div class="action-btn__icon" style="color:var(--txt3)"><i class="fas fa-broom"></i></div>
