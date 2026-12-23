@@ -671,6 +671,11 @@ class HousekeepingController extends Controller
                 'rooms_occupied' => Room::where('room_status_id', self::STATUS_OCCUPIED)->count(),
                 'rooms_dirty' => Room::where('room_status_id', self::STATUS_DIRTY)->count(),
                 'rooms_cleaning' => Room::where('room_status_id', self::STATUS_CLEANING)->count(),
+                // La vue lit cette cle : sans elle la page tombait en
+                // « Undefined array key "longest_maintenance" ».
+                // La liste est triee par updated_at croissant : la premiere
+                // chambre est celle immobilisee depuis le plus longtemps.
+                'longest_maintenance' => optional($maintenanceRooms->first())->updated_at,
             ];
 
             return view('housekeeping.maintenance', compact('maintenanceRooms', 'stats'));
@@ -1029,15 +1034,190 @@ class HousekeepingController extends Controller
     /**
      * Méthode vide pour monthly-stats (page simple)
      */
-    public function monthlyStats()
+    /**
+     * Statistiques mensuelles du menage.
+     *
+     * Cette methode ne renvoyait qu'un message d'attente, alors que la vue
+     * attend $selectedMonth, $monthlyStats, $availableMonths, $topCleaners,
+     * $mostCleanedRooms et $bestDay : la page tombait en « Undefined
+     * variable $selectedMonth ».
+     *
+     * Les chiffres sont tires de rooms.last_cleaned_at / cleaned_by quand
+     * ces colonnes existent ; sinon on renvoie des series vides plutot que
+     * de planter.
+     */
+    public function monthlyStats(Request $request)
     {
+        $selectedMonth = Carbon::createFromFormat('Y-m', $request->input('month', now()->format('Y-m')))
+            ->startOfMonth();
+
+        $availableMonths = collect(range(0, 11))
+            ->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'));
+
+        $aLHistorique = Schema::hasColumn('rooms', 'last_cleaned_at');
+
+        // Nettoyages du mois, par jour
+        $monthlyStats = collect();
+        $topCleaners = collect();
+        $mostCleanedRooms = collect();
+
+        if ($aLHistorique) {
+            $nettoyages = Room::whereNotNull('last_cleaned_at')
+                ->whereBetween('last_cleaned_at', [
+                    $selectedMonth->copy()->startOfMonth(),
+                    $selectedMonth->copy()->endOfMonth(),
+                ])
+                ->get();
+
+            // Les noms de cles sont ceux que lit la vue : date,
+            // cleaned_count, avg_time pour les jours ; un tableau
+            // ['name', 'count'] pour les agents ; number / cleaned_count /
+            // type pour les chambres.
+            $monthlyStats = $nettoyages
+                ->groupBy(fn ($room) => Carbon::parse($room->last_cleaned_at)->format('Y-m-d'))
+                ->map(fn ($jour, $date) => (object) [
+                    'date' => $date,
+                    'cleaned_count' => $jour->count(),
+                    'avg_time' => 0,
+                ])
+                ->values();
+
+            if (Schema::hasColumn('rooms', 'cleaned_by')) {
+                $topCleaners = $nettoyages
+                    ->whereNotNull('cleaned_by')
+                    ->groupBy('cleaned_by')
+                    ->map(fn ($lignes, $userId) => [
+                        'name' => optional(User::find($userId))->name ?? 'Inconnu',
+                        'count' => $lignes->count(),
+                    ])
+                    ->sortByDesc('count')
+                    ->take(5)
+                    ->values();
+            }
+
+            $mostCleanedRooms = $nettoyages
+                ->groupBy('number')
+                ->map(fn ($lignes, $numero) => (object) [
+                    'number' => $numero,
+                    'cleaned_count' => $lignes->count(),
+                    'type' => optional($lignes->first()->type)->name ?? '—',
+                ])
+                ->sortByDesc('cleaned_count')
+                ->take(5)
+                ->values();
+        }
+
+        $bestDay = $monthlyStats->sortByDesc('cleaned_count')->first();
+
         return view('housekeeping.monthly-stats', [
-            'message' => 'Les statistiques mensuelles seront disponibles prochainement.',
+            'selectedMonth' => $selectedMonth,
+            'availableMonths' => $availableMonths,
+            'monthlyStats' => $monthlyStats,
+            'topCleaners' => $topCleaners,
+            'mostCleanedRooms' => $mostCleanedRooms,
+            'bestDay' => $bestDay,
             'stats' => [
-                'cleaned_this_month' => 0,
-                'maintenance_this_month' => 0,
-                'average_cleaning_time' => '0h',
+                'cleaned_this_month' => $monthlyStats->sum('total'),
+                'maintenance_this_month' => Room::where('room_status_id', self::STATUS_MAINTENANCE)->count(),
+                'average_cleaning_time' => '—',
             ],
+        ]);
+    }
+
+    /**
+     * Inspection detaillee d'une chambre, depuis la checklist du modal.
+     *
+     * La route housekeeping.complete-detailed-inspection n'existait pas :
+     * route() echouait dans Blade et toute la page inspections renvoyait
+     * une 500, modal compris.
+     */
+    public function completeDetailedInspection(Request $request, Room $room)
+    {
+        $valide = $request->validate([
+            'bathroom' => 'nullable|array',
+            'bathroom.*' => 'string|max:50',
+            'room' => 'nullable|array',
+            'room.*' => 'string|max:50',
+            'rating' => 'nullable|integer|min:1|max:5',
+            'inspection_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $user = Auth::user();
+        $donnees = ['updated_at' => now()];
+
+        if (Schema::hasColumn('rooms', 'needs_inspection')) {
+            $donnees['needs_inspection'] = false;
+        }
+        if (Schema::hasColumn('rooms', 'inspected_at')) {
+            $donnees['inspected_at'] = now();
+        }
+        if (Schema::hasColumn('rooms', 'inspected_by')) {
+            $donnees['inspected_by'] = $user->id;
+        }
+        if (Schema::hasColumn('rooms', 'inspection_notes') && ! empty($valide['inspection_notes'])) {
+            $donnees['inspection_notes'] = $valide['inspection_notes'];
+        }
+
+        $room->update($donnees);
+
+        // La checklist elle-meme n'a pas de table dediee : on la conserve
+        // dans le journal d'activite plutot que de la perdre.
+        if (function_exists('activity')) {
+            activity()
+                ->performedOn($room)
+                ->causedBy($user)
+                ->withProperties([
+                    'salle_de_bain' => $valide['bathroom'] ?? [],
+                    'chambre' => $valide['room'] ?? [],
+                    'note' => $valide['rating'] ?? null,
+                    'commentaire' => $valide['inspection_notes'] ?? null,
+                ])
+                ->log('Inspection detaillee de la chambre '.$room->number);
+        }
+
+        $this->notifyReception(
+            $room,
+            'inspection_completed',
+            "✅ Inspection détaillée terminée pour la chambre {$room->number}"
+        );
+
+        return back()->with('success', 'Inspection détaillée enregistrée pour la chambre '.$room->number);
+    }
+
+    /**
+     * Marquer plusieurs chambres comme inspectees en une fois.
+     *
+     * Les deux boutons de la page inspections appellent
+     * route('housekeeping.bulk-complete-inspections') : la route n'existait
+     * pas, et Blade echouant sur route() c'est la page ENTIERE qui renvoyait
+     * une 500, pas seulement le bouton.
+     */
+    public function bulkCompleteInspections(Request $request)
+    {
+        $valide = $request->validate([
+            'room_ids' => 'required|array|min:1',
+            'room_ids.*' => 'integer|exists:rooms,id',
+        ]);
+
+        $user = Auth::user();
+        $donnees = ['updated_at' => now()];
+
+        if (Schema::hasColumn('rooms', 'needs_inspection')) {
+            $donnees['needs_inspection'] = false;
+        }
+        if (Schema::hasColumn('rooms', 'inspected_at')) {
+            $donnees['inspected_at'] = now();
+        }
+        if (Schema::hasColumn('rooms', 'inspected_by')) {
+            $donnees['inspected_by'] = $user->id;
+        }
+
+        $nombre = Room::whereIn('id', $valide['room_ids'])->update($donnees);
+
+        return response()->json([
+            'success' => true,
+            'message' => $nombre.' chambre'.($nombre > 1 ? 's' : '').' marquée'.($nombre > 1 ? 's' : '').' comme inspectée'.($nombre > 1 ? 's' : '').'.',
+            'count' => $nombre,
         ]);
     }
 

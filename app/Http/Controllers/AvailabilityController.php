@@ -1034,6 +1034,15 @@ class AvailabilityController extends Controller
 
             return response()->json($response);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Un parametre manquant est une erreur d'appel, pas une panne
+            // serveur : le catch generique ci-dessous l'attrapait et
+            // renvoyait une 500, ce qui polluait les logs et empechait le
+            // JS d'afficher un message utile.
+            return response()->json([
+                'error' => 'Parametres invalides.',
+                'errors' => $e->errors(),
+            ], 422);
         } catch (\Exception $e) {
             \Log::error('Check availability error: '.$e->getMessage());
 
@@ -1077,6 +1086,15 @@ class AvailabilityController extends Controller
 
             return response()->json($response);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Un parametre manquant est une erreur d'appel, pas une panne
+            // serveur : le catch generique ci-dessous l'attrapait et
+            // renvoyait une 500, ce qui polluait les logs et empechait le
+            // JS d'afficher un message utile.
+            return response()->json([
+                'error' => 'Parametres invalides.',
+                'errors' => $e->errors(),
+            ], 422);
         } catch (\Exception $e) {
             \Log::error('Calendar cell details error: '.$e->getMessage());
 

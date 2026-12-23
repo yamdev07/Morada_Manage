@@ -152,12 +152,13 @@
                                         </td>
                                         <td>
                                             <span class="badge bg-info">
-                                                {{ round($cleaner['count'] / $monthlyStats->count()) }}
+                                                {{ $monthlyStats->count() ? round($cleaner['count'] / $monthlyStats->count()) : 0 }}
                                             </span>
                                         </td>
                                         <td>
                                             @php
-                                                $percentage = ($cleaner['count'] / $monthlyStats->sum('cleaned_count')) * 100;
+                                                $totalNettoyages = $monthlyStats->sum('cleaned_count');
+                                                $percentage = $totalNettoyages ? ($cleaner['count'] / $totalNettoyages) * 100 : 0;
                                                 $width = min(100, $percentage * 2);
                                                 $color = $percentage > 15 ? 'success' : ($percentage > 10 ? 'info' : 'warning');
                                             @endphp
@@ -314,7 +315,8 @@
                                             $totalMinutes = $monthlyStats->sum(function($day) {
                                                 return $day->cleaned_count * ($day->avg_time ?? 30);
                                             });
-                                            $efficiency = ($totalMinutes / ($monthlyStats->count() * 8 * 60)) * 100;
+                                            $minutesDisponibles = $monthlyStats->count() * 8 * 60;
+                                            $efficiency = $minutesDisponibles ? ($totalMinutes / $minutesDisponibles) * 100 : 0;
                                         @endphp
                                         {{ round(min(100, $efficiency)) }}%
                                     </td>
