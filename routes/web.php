@@ -37,15 +37,6 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
-Route::get('/debug-test', function () {
-    dd([
-        'route_name' => 'debug-test',
-        'time' => now(),
-        'server' => $_SERVER['SERVER_SOFTWARE'] ?? 'unknown',
-        'url' => url()->current(),
-    ]);
-});
-
 // ==================== ROUTES FRONTEND (Site Vitrine) ====================
 Route::get('/', [FrontendController::class, 'home'])->name('frontend.home');
 Route::get('/chambres', [FrontendController::class, 'rooms'])->name('frontend.rooms');
@@ -391,13 +382,17 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Customer,Housekeep
         Route::post('/update-password', [ProfileController::class, 'updatePassword'])->name('update.password');
         Route::post('/update-avatar', [ProfileController::class, 'updateAvatar'])->name('update.avatar');
 
-        // Route show en dernier
+        // Route show en dernier.
+        // Le closure passait l'identifiant BRUT (une chaine) a
+        // UserController::show(User $user) : TypeError, la page /profile/{id}
+        // renvoyait une 500. Le model binding ne s'applique pas ici, on
+        // resout donc le modele nous-memes.
         Route::get('/{user?}', function ($user = null) {
-            if ($user) {
-                return app()->make(UserController::class)->show($user);
+            if (! $user) {
+                return redirect()->route('profile.index');
             }
 
-            return redirect()->route('profile.index');
+            return app()->make(UserController::class)->show(\App\Models\User::findOrFail($user));
         })->name('profile.show');
     });
 
@@ -534,6 +529,12 @@ Route::prefix('housekeeping')->name('housekeeping.')->middleware(['auth', 'check
         ->middleware('checkrole:Super,Admin,Housekeeping');
 
     // Rapports et statistiques
+    // Appelee par les deux boutons de la page inspections. Son absence
+    // faisait echouer route() dans Blade, donc toute la page en 500.
+    Route::post('/bulk-complete-inspections', [HousekeepingController::class, 'bulkCompleteInspections'])
+        ->name('bulk-complete-inspections');
+    Route::post('/complete-detailed-inspection/{room}', [HousekeepingController::class, 'completeDetailedInspection'])
+        ->name('complete-detailed-inspection');
     Route::get('/reports', [HousekeepingController::class, 'reports'])->name('reports');
     Route::get('/daily-report', [HousekeepingController::class, 'dailyReport'])->name('daily-report');
     // Retiree : HousekeepingController::stats() n'existe pas (monthly-stats, si).
@@ -587,14 +588,9 @@ Route::middleware(['auth', 'checkrole:Super,Admin,Housekeeping,Receptionist'])->
     Route::post('/housekeeping/room/{room}/finish', [HousekeepingController::class, 'finishCleaning'])
         ->name('housekeeping.finish');
 
-    // Routes de test
-    Route::get('/housekeeping/test/auto-mark', function () {
-        $controller = new HousekeepingController;
-        $count = $controller->autoMarkDirtyRooms();
-
-        return back()->with('success', "{$count} chambres marquées comme sales");
-    })->name('housekeeping.test.auto-mark')
-        ->middleware('checkrole:Super,Admin');
+    // Route de test retiree : un GET qui modifiait des donnees (marquage
+    // en masse des chambres comme sales), accessible en permanence et hors
+    // de tout garde-fou de debug.
 });
 
 // ==================== HOUSEKEEPING STAFF SEULEMENT ====================
@@ -620,26 +616,17 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist']], f
 });
 
 // ==================== ROUTES DEBUG ====================
-if (env('APP_DEBUG', false)) {
-    Route::get('/test-delete-customer/{id}', function ($id) {
-        try {
-            $customer = \App\Models\Customer::find($id);
-            if (! $customer) {
-                return 'Customer not found';
-            }
-
-            $customerName = $customer->name;
-            if ($customer->user) {
-                $customer->user->delete();
-            }
-            $customer->delete();
-
-            return redirect('customer')->with('success', 'Test delete successful: '.$customerName);
-        } catch (\Exception $e) {
-            return 'Error: '.$e->getMessage();
-        }
-    })->name('test.delete.customer');
-
+// Deux durcissements par rapport a « if (env('APP_DEBUG', false)) » :
+//   - config() au lieu de env() : une fois config:cache passe, env() renvoie
+//     null et le garde-fou devenait un hasard plutot qu'une regle ;
+//   - exclusion explicite de la production, pour que laisser APP_DEBUG a true
+//     par inadvertance sur le serveur n'ouvre pas ce bloc.
+//
+// La route /test-delete-customer/{id} a ete supprimee : un simple GET
+// supprimait definitivement un client ET son compte utilisateur, sans
+// confirmation. Un prechargement de navigateur ou un robot d'indexation
+// suffisait a detruire des donnees.
+if (config('app.debug') && ! app()->isProduction()) {
     Route::get('/test-route/{id}', function ($id) {
         return response()->json([
             'id' => $id,
@@ -790,23 +777,8 @@ if (env('APP_DEBUG', false)) {
         ]);
     });
 
-    Route::get('/test-permissions', function () {
-        $user = auth()->user();
-        if (! $user) {
-            return 'Non connecté';
-        }
-
-        $tests = [
-            'admin_cannot_delete' => route('transaction.destroy', 1),
-            'receptionist_cannot_access_users' => route('user.index'),
-            'housekeeping_read_only' => route('room.edit', 1),
-        ];
-
-        return view('test-permissions', [
-            'user' => $user,
-            'tests' => $tests,
-        ]);
-    })->middleware('auth');
+    // Route /test-permissions retiree : elle rendait la vue
+    // 'test-permissions', qui n'existe pas. Elle ne pouvait que planter.
 
     Route::get('/test-simple-conflicts/{room}', [AvailabilityController::class, 'showConflictsSimple'])
         ->name('test.simple.conflicts');

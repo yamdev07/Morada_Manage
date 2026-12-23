@@ -434,7 +434,7 @@ function showInspectionModal(roomId) {
     // Simuler un appel AJAX
     setTimeout(() => {
         document.getElementById('inspectionModalContent').innerHTML = `
-            <form id="detailedInspectionForm" action="{{ route('housekeeping.complete-detailed-inspection', '') }}/${roomId}" method="POST">
+            <form id="detailedInspectionForm" action="{{ url('/housekeeping/complete-detailed-inspection') }}/${roomId}" method="POST">
                 @csrf
                 <div class="mb-4">
                     <h6>Chambre 101 - Inspection de qualité</h6>
