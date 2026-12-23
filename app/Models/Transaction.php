@@ -33,6 +33,13 @@ class Transaction extends Model
         'notes',
         'actual_check_in',
         'actual_check_out',
+        // Absents du fillable, ces deux champs etaient passes a
+        // Transaction::create() par le check-in direct et silencieusement
+        // ignores : la caisse ne comptait donc jamais ses check-ins.
+        'created_by',
+        'checked_in_by',
+        'check_in_time',
+        'check_out_time',
         'special_requests',
         'id_type',
         'id_number',

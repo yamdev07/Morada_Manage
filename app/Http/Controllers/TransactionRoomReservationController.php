@@ -24,6 +24,35 @@ class TransactionRoomReservationController extends Controller
     /**
      * Afficher le formulaire de création d'identité
      */
+    /**
+     * Choisir un client deja enregistre pour demarrer une reservation.
+     *
+     * La route transaction.reservation.pickFromCustomer et la vue du meme
+     * nom existaient, mais pas cette methode : le bouton « Reserver pour un
+     * client existant » de la liste des transactions renvoyait une 500.
+     *
+     * La vue attend $customers (pagine) et $customersCount.
+     */
+    public function pickFromCustomer(Request $request)
+    {
+        $recherche = trim((string) $request->input('q'));
+
+        $requete = Customer::with('user')
+            ->when($recherche !== '', function ($q) use ($recherche) {
+                $q->where(function ($sousRequete) use ($recherche) {
+                    $sousRequete->where('name', 'like', '%'.$recherche.'%')
+                        ->orWhere('phone', 'like', '%'.$recherche.'%')
+                        ->orWhere('email', 'like', '%'.$recherche.'%');
+                });
+            })
+            ->orderBy('name');
+
+        return view('transaction.reservation.pickFromCustomer', [
+            'customers' => (clone $requete)->paginate(12)->appends($request->all()),
+            'customersCount' => (clone $requete)->count(),
+        ]);
+    }
+
     public function createIdentity()
     {
         return view('transaction.reservation.createIdentity', [

@@ -458,16 +458,18 @@ class CheckInController extends Controller
             }
 
             // Créer le client
+            // La colonne gender est un enum('Male','Female') : 'male' en
+            // minuscules est refuse des que MySQL tourne en mode strict,
+            // ce qui est le cas en production.
             $customer = Customer::create([
                 'name' => $request->customer_name,
                 'email' => $request->customer_email,
                 'phone' => $request->customer_phone,
                 'address' => 'À renseigner',
-                'gender' => 'male',
+                'gender' => 'Male',
                 'job' => 'Non spécifié',
                 'birthdate' => now()->subYears(30)->format('Y-m-d'),
                 'user_id' => auth()->id(),
-
             ]);
 
             // Calculer le nombre de nuits et le prix total
@@ -478,6 +480,9 @@ class CheckInController extends Controller
 
             // 🔴 CRÉER DIRECTEMENT LA TRANSACTION AVEC STATUT 'active'
             $transaction = Transaction::create([
+                // transactions.user_id est NOT NULL : sans lui l'insertion
+                // echoue et tout le check-in direct part en rollback.
+                'user_id' => auth()->id(),
                 'customer_id' => $customer->id,
                 'room_id' => $room->id,
                 'check_in' => $checkIn,
