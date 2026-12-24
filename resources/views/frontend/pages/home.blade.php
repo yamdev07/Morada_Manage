@@ -8,25 +8,47 @@
 @php
     // Les sections illustrées basculent sur une variante typographique
     // tant que la photo correspondante n'a pas été déposée.
-    $heroPhoto       = Helper::photo(['img/morada/hero.jpg', 'img/accueil.jpg']);
-    $storyPhoto      = Helper::photo(['img/morada/lodge-01.jpg', 'img/morada/entree.jpg']);
-    $storyPhotoB     = Helper::photo('img/morada/lodge-02.jpg');
-    $storyPhotoC     = Helper::photo('img/morada/lodge-03.jpg');
-    $restaurantPhoto = Helper::photo(['img/morada/restaurant.jpg', 'img/morada/exp-restaurant.jpg']);
-    $closingPhoto    = Helper::photo(['img/morada/entree.jpg', 'img/accueil.jpg']);
+    $g = 'img/morada/galerie/';
+
+    // Le héros alterne plusieurs vues du lodge. Chaque entrée porte son
+    // texte alternatif : ces images ne sont pas décoratives, elles
+    // montrent l'établissement.
+    $heroSlides = collect([
+        [$g.'hero-facade.jpg',            'La façade du lodge et ses jardins'],
+        [$g.'hero-restaurant-piscine.jpg', 'Le restaurant ouvert sur la piscine'],
+        [$g.'hero-piscine.jpg',            'La piscine au pied des bungalows'],
+        [$g.'hero-entree.jpg',             "L'entrée de Morada Lodge"],
+    ])->map(fn ($s) => ['src' => Helper::photo($s[0]), 'alt' => $s[1]])
+      ->filter(fn ($s) => $s['src'])
+      ->values();
+
+    $heroPhoto       = $heroSlides->first()['src'] ?? Helper::photo(['img/morada/hero.jpg', 'img/accueil.jpg']);
+    $storyPhoto      = Helper::photo([$g.'exterieur-01.jpg', 'img/morada/entree.jpg']);
+    $storyPhotoB     = Helper::photo($g.'reception-01.jpg');
+    $storyPhotoC     = Helper::photo($g.'decor-01.jpg');
+    $restaurantPhoto = Helper::photo([$g.'restaurant-02.jpg', $g.'restaurant-01.jpg']);
+    $closingPhoto    = Helper::photo([$g.'piscine-01.jpg', 'img/morada/entree.jpg']);
 
     $gallery = collect([
-        'img/morada/galerie-01.jpg', 'img/morada/galerie-02.jpg', 'img/morada/galerie-03.jpg',
-        'img/morada/galerie-04.jpg', 'img/morada/galerie-05.jpg', 'img/morada/galerie-06.jpg',
+        $g.'chambre-01.jpg', $g.'restaurant-03.jpg', $g.'bar-01.jpg',
+        $g.'chambre-04.jpg', $g.'exterieur-02.jpg', $g.'salle-de-bain-02.jpg',
     ])->map(fn ($p) => Helper::photo($p))->filter()->values();
 @endphp
 
 {{-- ══════════════════ HÉROS ══════════════════ --}}
 <section class="m-hero">
-    <div class="m-hero-media">
-        @if($heroPhoto)
-            <img src="{{ $heroPhoto }}" alt="Morada Lodge, Covè" fetchpriority="high">
-        @endif
+    <div class="m-hero-media" data-diaporama>
+        @forelse($heroSlides as $i => $slide)
+            <div class="m-hero-slide @if($i === 0) is-active @endif">
+                <img src="{{ $slide['src'] }}"
+                     alt="{{ $slide['alt'] }}"
+                     @if($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+            </div>
+        @empty
+            @if($heroPhoto)
+                <img src="{{ $heroPhoto }}" alt="Morada Lodge, Covè" fetchpriority="high">
+            @endif
+        @endforelse
     </div>
     <div class="m-hero-scrim"></div>
 
@@ -58,11 +80,85 @@
         </div>
     </div>
 
+    @if($heroSlides->count() > 1)
+        <div class="m-hero-dots" role="tablist" aria-label="Vues du lodge">
+            @foreach($heroSlides as $i => $slide)
+                <button type="button"
+                        role="tab"
+                        aria-current="{{ $i === 0 ? 'true' : 'false' }}"
+                        aria-label="Voir : {{ $slide['alt'] }}"></button>
+            @endforeach
+        </div>
+    @endif
+
     <div class="m-scroll-cue" aria-hidden="true">
         Défiler
         <span></span>
     </div>
 </section>
+
+@if($heroSlides->count() > 1)
+    <script>
+        /*
+         * Diaporama du heros.
+         *
+         * On ne depend d'aucune bibliotheque : le fondu est en CSS, ce
+         * script ne fait que deplacer la classe is-active. Il s'arrete
+         * quand l'onglet passe en arriere-plan, pour ne pas tourner dans
+         * le vide, et se tait si l'utilisateur a demande moins
+         * d'animations dans son systeme.
+         */
+        (function () {
+            var media = document.querySelector('[data-diaporama]');
+            if (!media) { return; }
+
+            var vues = media.querySelectorAll('.m-hero-slide');
+            var puces = document.querySelectorAll('.m-hero-dots button');
+            if (vues.length < 2) { return; }
+
+            var courante = 0;
+            var minuteur = null;
+            var DELAI = 6000;
+
+            function afficher(index) {
+                courante = (index + vues.length) % vues.length;
+                vues.forEach(function (v, i) {
+                    v.classList.toggle('is-active', i === courante);
+                });
+                puces.forEach(function (p, i) {
+                    p.setAttribute('aria-current', i === courante ? 'true' : 'false');
+                });
+            }
+
+            function demarrer() {
+                arreter();
+                minuteur = setInterval(function () { afficher(courante + 1); }, DELAI);
+            }
+
+            function arreter() {
+                if (minuteur) { clearInterval(minuteur); minuteur = null; }
+            }
+
+            puces.forEach(function (p, i) {
+                p.addEventListener('click', function () {
+                    afficher(i);
+                    demarrer(); // on repart d'un cycle complet apres un clic
+                });
+            });
+
+            // Inutile de faire tourner le diaporama sur un onglet cache.
+            document.addEventListener('visibilitychange', function () {
+                document.hidden ? arreter() : demarrer();
+            });
+
+            var sobre = window.matchMedia('(prefers-reduced-motion: reduce)');
+            if (!sobre.matches) { demarrer(); }
+            sobre.addEventListener('change', function (e) {
+                e.matches ? arreter() : demarrer();
+            });
+        })();
+    </script>
+@endif
 
 {{-- ══════════════════ RECHERCHE DE DISPONIBILITÉ ══════════════════ --}}
 <div class="m-shell" style="position:relative;z-index:5">
@@ -135,6 +231,40 @@
                 </a>
             </div>
         </div>
+
+        {{-- Trois vues de la maison : l'extérieur, l'accueil, les objets. --}}
+        @if($storyPhoto || $storyPhotoB || $storyPhotoC)
+            <div class="row g-3" style="margin-top:clamp(40px,5vw,72px)">
+                <div class="col-lg-6" data-reveal>
+                    @include('frontend.partials.photo', [
+                        'src' => $storyPhoto,
+                        'alt' => 'Les bungalows de Morada Lodge et leur jardin',
+                        'ratio' => 'm-ratio-43',
+                        'label' => 'Les jardins',
+                    ])
+                </div>
+                <div class="col-lg-6">
+                    <div class="row g-3">
+                        <div class="col-12" data-reveal data-reveal-delay="90">
+                            @include('frontend.partials.photo', [
+                                'src' => $storyPhotoB,
+                                'alt' => 'Le hall d\'accueil de Morada Lodge',
+                                'ratio' => 'm-ratio-169',
+                                'label' => "L'accueil",
+                            ])
+                        </div>
+                        <div class="col-12" data-reveal data-reveal-delay="180">
+                            @include('frontend.partials.photo', [
+                                'src' => $storyPhotoC,
+                                'alt' => 'Objets et sculptures qui habillent le lodge',
+                                'ratio' => 'm-ratio-169',
+                                'label' => 'Les objets',
+                            ])
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         {{-- Chiffres : toujours présents, jamais dépendants d'une photo --}}
         <div class="row g-0" style="margin-top:clamp(48px,6vw,86px);border-top:1px solid var(--m-line)">
@@ -224,7 +354,7 @@
     </div>
 </section>
 
-{{-- ══════════════════ EXPÉRIENCES (sans photo) ══════════════════ --}}
+{{-- ══════════════════ EXPÉRIENCES ══════════════════ --}}
 <section class="m-section" id="experiences">
     <div class="m-shell">
         <div class="m-split" style="align-items:flex-end;margin-bottom:clamp(36px,4vw,60px)">
