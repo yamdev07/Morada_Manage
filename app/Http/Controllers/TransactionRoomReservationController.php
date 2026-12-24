@@ -553,7 +553,7 @@ class TransactionRoomReservationController extends Controller
                 }
 
                 return redirect()->back()
-                    ->with('error', 'Erreur lors de la création de la réservation: '.$e->getMessage())
+                    ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la création de la réservation.'))
                     ->withInput();
             }
 
@@ -583,7 +583,7 @@ class TransactionRoomReservationController extends Controller
             \Log::error('❌ Stack trace: '.$e->getTraceAsString());
 
             return redirect()->back()
-                ->with('error', 'Erreur lors de la réservation: '.$e->getMessage())
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la réservation.'))
                 ->withInput();
         }
     }

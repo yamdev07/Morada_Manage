@@ -758,7 +758,7 @@ class PaymentController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erreur lors de l\'annulation: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de l\'annulation.'));
         }
     }
 
@@ -825,7 +825,7 @@ class PaymentController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erreur lors du remboursement: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du remboursement.'));
         }
     }
 
@@ -881,7 +881,7 @@ class PaymentController extends Controller
                 'error' => $e->getTraceAsString(),
             ]);
 
-            return redirect()->back()->with('error', 'Erreur lors de la génération de la facture : '.$e->getMessage());
+            return redirect()->back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la génération de la facture.'));
         }
     }
 

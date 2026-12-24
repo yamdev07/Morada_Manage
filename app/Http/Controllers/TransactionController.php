@@ -353,7 +353,7 @@ class TransactionController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erreur lors de la modification: ' . $e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la modification.'));
         }
     }
 
@@ -409,7 +409,7 @@ class TransactionController extends Controller
             ]);
 
             return redirect()->route('transaction.index')
-                ->with('error', 'Erreur lors de la suppression: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la suppression.'));
         }
     }
 
@@ -1700,7 +1700,7 @@ class TransactionController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erreur lors de la prolongation: ' . $e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la prolongation.'));
         }
     }
     /**
@@ -1798,7 +1798,7 @@ class TransactionController extends Controller
             return back()->withErrors($e->validator)->withInput();
         } catch (\Exception $e) {
             \Log::error('Late checkout error: ' . $e->getMessage());
-            return back()->with('error', 'Erreur lors du late checkout: ' . $e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du late checkout.'));
         }
     }
 }

@@ -360,7 +360,7 @@ class CashierSessionController extends Controller
             \Log::error('Error in sessions index', ['error' => $e->getMessage()]);
 
             return redirect()->route('cashier.dashboard')
-                ->with('error', 'Erreur lors du chargement des sessions: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du chargement des sessions.'));
         }
     }
 
@@ -416,7 +416,7 @@ class CashierSessionController extends Controller
             \Log::error('Error in session create form', ['error' => $e->getMessage()]);
 
             return redirect()->route('cashier.dashboard')
-                ->with('error', 'Erreur lors du chargement du formulaire: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du chargement du formulaire.'));
         }
     }
 
@@ -487,7 +487,7 @@ class CashierSessionController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erreur lors du démarrage de la session: '.$e->getMessage())
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du démarrage de la session.'))
                 ->withInput();
         }
     }
@@ -573,7 +573,7 @@ class CashierSessionController extends Controller
             ]);
 
             return redirect()->route('cashier.sessions.index')
-                ->with('error', 'Erreur lors du chargement de la session: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du chargement de la session.'));
         }
     }
 
@@ -636,7 +636,7 @@ class CashierSessionController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erreur lors de la mise à jour: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la mise à jour.'));
         }
     }
 
@@ -781,7 +781,7 @@ class CashierSessionController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erreur lors de la clôture: ' . $e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la clôture.'));
         }
     }
 
@@ -887,7 +887,7 @@ class CashierSessionController extends Controller
             \Log::error('Error generating daily report', ['error' => $e->getMessage()]);
 
             return redirect()->route('cashier.dashboard')
-                ->with('error', 'Erreur lors de la génération du rapport: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la génération du rapport.'));
         }
     }
 
@@ -986,7 +986,7 @@ class CashierSessionController extends Controller
             \Log::error('Error in receptionist report', ['error' => $e->getMessage()]);
 
             return redirect()->route('cashier.dashboard')
-                ->with('error', 'Erreur: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur.'));
         }
     }
 
@@ -1185,7 +1185,7 @@ class CashierSessionController extends Controller
             ]);
 
             return redirect()->route('cashier.sessions.show', $cashierSession)
-                ->with('error', 'Erreur lors de la génération du rapport: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la génération du rapport.'));
         }
     }
 
@@ -1360,7 +1360,7 @@ class CashierSessionController extends Controller
             ]);
 
             return redirect()->route('cashier.sessions.show', $cashierSession)
-                ->with('error', 'Erreur lors de l\'export: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de l\'export.'));
         }
     }
 
@@ -1414,7 +1414,7 @@ class CashierSessionController extends Controller
             DB::rollBack();
 
             return redirect()->back()
-                ->with('error', 'Erreur lors du transfert: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du transfert.'));
         }
     }
 
@@ -1586,7 +1586,7 @@ class CashierSessionController extends Controller
             ]);
 
             return redirect()->route('cashier.sessions.show', $cashierSession)
-                ->with('error', 'Erreur lors de la génération du rapport: ' . $e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la génération du rapport.'));
         }
     }
 }

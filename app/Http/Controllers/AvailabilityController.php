@@ -413,7 +413,7 @@ class AvailabilityController extends Controller
             \Log::error('Trace: '.$e->getTraceAsString());
 
             return redirect()->route('availability.search')
-                ->with('error', 'Une erreur est survenue: '.$e->getMessage())
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Une erreur est survenue.'))
                 ->withInput($request->all());
         }
     }
@@ -655,7 +655,7 @@ class AvailabilityController extends Controller
 
     } catch (\Exception $e) {
         \Log::error('Dashboard error: '.$e->getMessage());
-        return back()->with('error', 'Erreur: '.$e->getMessage());
+        return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur.'));
     }
 }
 
@@ -1325,7 +1325,7 @@ class AvailabilityController extends Controller
         } catch (\Exception $e) {
             \Log::error('Export availability error: '.$e->getMessage());
 
-            return back()->with('error', 'Erreur lors de l\'export: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de l\'export.'));
         }
     }
 
