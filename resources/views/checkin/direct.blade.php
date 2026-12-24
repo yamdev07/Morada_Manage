@@ -1211,30 +1211,45 @@ document.addEventListener('DOMContentLoaded', function () {
     updateStepper(1);
     calcNights();
 
-    document.getElementById('check_in').addEventListener('change', function () {
+    /*
+     * On attache les ecouteurs via ce helper : si l'element n'existe pas,
+     * on ne fait rien au lieu de laisser une TypeError interrompre tout le
+     * reste de l'initialisation (c'est ce qui cassait la protection contre
+     * le double envoi : le bloc acompte n'existe pas dans cette page).
+     */
+    function on(id, evenement, gestionnaire) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(evenement, gestionnaire);
+        return el;
+    }
+
+    on('check_in', 'change', function () {
+        const co = document.getElementById('check_out');
+        if (!co) return;
         const ci = new Date(this.value);
         ci.setDate(ci.getDate() + 1);
-        document.getElementById('check_out').min = ci.toISOString().split('T')[0];
-        const co = document.getElementById('check_out');
+        co.min = ci.toISOString().split('T')[0];
         if (co.value && new Date(co.value) <= new Date(this.value)) {
             co.value = ci.toISOString().split('T')[0];
         }
         calcNights();
     });
-    document.getElementById('check_out').addEventListener('change', calcNights);
-    document.getElementById('person_count').addEventListener('change', calcNights);
+    on('check_out', 'change', calcNights);
+    on('person_count', 'change', calcNights);
 
-    /* Deposit toggle */
-    document.getElementById('pay-deposit').addEventListener('change', function () {
-        document.getElementById('deposit-amount-row').style.display = this.checked ? 'flex' : 'none';
+    /* Acompte : present seulement si la page affiche le bloc */
+    on('pay-deposit', 'change', function () {
+        const ligne = document.getElementById('deposit-amount-row');
+        if (ligne) ligne.style.display = this.checked ? 'flex' : 'none';
     });
 
-    /* Prevent double submit - CORRECTION ICI */
-    document.getElementById('direct-checkin-form').addEventListener('submit', function (e) {
+    /* Protection contre le double envoi du formulaire */
+    on('direct-checkin-form', 'submit', function (e) {
         const btn = document.getElementById('confirm-checkin');
-        if (btn.disabled) { 
-            e.preventDefault(); 
-            return false; 
+        if (!btn) return;
+        if (btn.disabled) {
+            e.preventDefault();
+            return false;
         }
         btn.disabled = true;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Traitement…';
