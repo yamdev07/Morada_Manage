@@ -16,9 +16,48 @@
 */
 
 // Clé d'accès : définissez SETUP_KEY dans le .env (recommandé).
-$SECRET = getenv('SETUP_KEY') ?: 'morada-setup-2026';
+/*
+ * Cle d'acces : aucune valeur par defaut.
+ *
+ * Une valeur par defaut ecrite dans le depot n'est pas un secret : elle
+ * ouvre l'outil a quiconque a lu le code. La cle doit donc venir de
+ * l'environnement, ou de la ligne REPARER_KEY du .env de l'application.
+ */
+function cleConfiguree(?string $racineApp): string
+{
+    foreach (['REPARER_KEY', 'SETUP_KEY'] as $nom) {
+        $v = getenv($nom);
+        if (is_string($v) && $v !== '') {
+            return $v;
+        }
+    }
+    foreach ([$racineApp, dirname(__DIR__), dirname(__DIR__).'/private/laravel'] as $base) {
+        if ($base === null) {
+            continue;
+        }
+        foreach ((@file($base.'/.env') ?: []) as $ligne) {
+            if (preg_match('/^\s*(REPARER_KEY|SETUP_KEY)\s*=\s*(.*)$/', $ligne, $m)) {
+                $valeur = trim($m[2], " \t\"'\r\n");
+                if ($valeur !== '') {
+                    return $valeur;
+                }
+            }
+        }
+    }
 
-if (! hash_equals($SECRET, (string) ($_GET['key'] ?? ''))) {
+    return '';
+}
+
+$CLE_CONFIGUREE = cleConfiguree(null);
+
+if ($CLE_CONFIGUREE === '') {
+    http_response_code(403);
+    exit("Aucune cle configuree.\n\n"
+        ."Ajoutez cette ligne au .env de l'application, avec une valeur a vous :\n\n"
+        ."    REPARER_KEY=choisissez-un-mot-long\n");
+}
+
+if (! hash_equals($CLE_CONFIGUREE, (string) ($_GET['key'] ?? ''))) {
     http_response_code(403);
     exit('Forbidden');
 }
