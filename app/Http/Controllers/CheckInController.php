@@ -201,7 +201,7 @@ class CheckInController extends Controller
                 'request' => $request->all(),
             ]);
 
-            return back()->with('error', 'Erreur lors du check-in: '.$e->getMessage())
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du check-in.'))
                 ->withInput();
         }
     }
@@ -264,7 +264,7 @@ class CheckInController extends Controller
                 'user_id' => auth()->id(),
             ]);
 
-            return back()->with('error', 'Erreur lors du check-in rapide: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du check-in rapide.'));
         }
     }
 
@@ -537,7 +537,7 @@ class CheckInController extends Controller
             
             \Log::error('Erreur check-in direct: '.$e->getMessage());
             
-            return back()->with('error', 'Erreur lors du check-in direct: '.$e->getMessage())
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du check-in direct.'))
                 ->withInput();
         }
     }

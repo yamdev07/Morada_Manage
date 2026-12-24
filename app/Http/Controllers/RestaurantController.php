@@ -324,7 +324,7 @@ class RestaurantController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Erreur lors de la création de la commande : '.$e->getMessage())
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la création de la commande.'))
                 ->withInput();
         }
     }

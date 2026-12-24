@@ -68,7 +68,7 @@ class TypeController extends Controller
                 ], 500);
             }
 
-            return back()->withInput()->with('error', 'Error creating type: '.$e->getMessage());
+            return back()->withInput()->with('error', \App\Helpers\Helper::erreurSure($e, 'Error creating type.'));
         }
     }
 
@@ -117,7 +117,7 @@ class TypeController extends Controller
                 ], 500);
             }
 
-            return back()->withInput()->with('error', 'Error updating type: '.$e->getMessage());
+            return back()->withInput()->with('error', \App\Helpers\Helper::erreurSure($e, 'Error updating type.'));
         }
     }
 
@@ -159,7 +159,7 @@ class TypeController extends Controller
                 ], 500);
             }
 
-            return back()->with('error', 'Error deleting type: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Error deleting type.'));
         }
     }
 }

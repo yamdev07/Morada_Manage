@@ -179,7 +179,7 @@ class UserController extends Controller
                 
         } catch (\Exception $e) {
             return redirect()->route('user.index')
-                ->with('error', 'Impossible de supprimer '.$user->name.'. Erreur: '.$e->getMessage());
+                ->with('error', \App\Helpers\Helper::erreurSure($e, 'Impossible de supprimer '.$user->name.'.'));
         }
     }
 

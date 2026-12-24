@@ -96,7 +96,7 @@ class HousekeepingController extends Controller
         } catch (\Exception $e) {
             Log::error('Housekeeping index error: '.$e->getMessage());
 
-            return back()->with('error', 'Erreur lors du chargement du dashboard: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du chargement du dashboard.'));
         }
     }
 
@@ -391,7 +391,7 @@ class HousekeepingController extends Controller
                 'user_id' => Auth::id(),
             ]);
 
-            return back()->with('error', 'Erreur lors du démarrage du nettoyage: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du démarrage du nettoyage.'));
         }
     }
 
@@ -487,7 +487,7 @@ class HousekeepingController extends Controller
                 'user_id' => Auth::id(),
             ]);
 
-            return back()->with('error', 'Erreur lors du marquage comme nettoyée: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du marquage comme nettoyée.'));
         }
     }
 
@@ -564,7 +564,7 @@ class HousekeepingController extends Controller
                 'user_id' => Auth::id(),
             ]);
 
-            return back()->with('error', 'Erreur lors de la demande d\'inspection: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la demande d\'inspection.'));
         }
     }
 
@@ -650,7 +650,7 @@ class HousekeepingController extends Controller
                 'user_id' => Auth::id(),
             ]);
 
-            return back()->with('error', 'Erreur lors du marquage en maintenance: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors du marquage en maintenance.'));
         }
     }
 
@@ -683,7 +683,7 @@ class HousekeepingController extends Controller
         } catch (\Exception $e) {
             Log::error('Maintenance page error: '.$e->getMessage());
 
-            return back()->with('error', 'Erreur: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur.'));
         }
     }
 
@@ -714,7 +714,7 @@ class HousekeepingController extends Controller
         } catch (\Exception $e) {
             Log::error('Inspections page error: '.$e->getMessage());
 
-            return back()->with('error', 'Erreur: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur.'));
         }
     }
 
@@ -757,7 +757,7 @@ class HousekeepingController extends Controller
                 'user_id' => Auth::id(),
             ]);
 
-            return back()->with('error', 'Erreur lors de la fin d\'inspection: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la fin d\'inspection.'));
         }
     }
 
@@ -812,7 +812,7 @@ class HousekeepingController extends Controller
                 'user_id' => Auth::id(),
             ]);
 
-            return back()->with('error', 'Erreur lors de la fin de maintenance: '.$e->getMessage());
+            return back()->with('error', \App\Helpers\Helper::erreurSure($e, 'Erreur lors de la fin de maintenance.'));
         }
     }
 

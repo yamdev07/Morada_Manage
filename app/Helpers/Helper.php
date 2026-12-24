@@ -302,4 +302,30 @@ class Helper
 
         return $phone;
     }
+
+    /**
+     * Message d'erreur destine a l'utilisateur.
+     *
+     * Le detail technique d'une exception (requete SQL, noms de tables et de
+     * colonnes, chemins sur le serveur) ne doit jamais arriver dans le
+     * navigateur : c'est une carte du systeme offerte a un attaquant. On
+     * journalise tout, et on ne renvoie qu'une phrase neutre accompagnee d'une
+     * reference courte, que le support retrouve dans laravel.log.
+     */
+    public static function erreurSure(\Throwable $e, string $message): string
+    {
+        $reference = strtoupper(substr(md5($e->getFile().$e->getLine().microtime()), 0, 6));
+
+        \Illuminate\Support\Facades\Log::error('['.$reference.'] '.$message, [
+            'exception' => get_class($e),
+            'message' => $e->getMessage(),
+            'fichier' => $e->getFile().':'.$e->getLine(),
+        ]);
+
+        if (config('app.debug') && ! app()->isProduction()) {
+            return $message.' ['.$reference.'] '.$e->getMessage();
+        }
+
+        return $message.' (reference '.$reference.')';
+    }
 }

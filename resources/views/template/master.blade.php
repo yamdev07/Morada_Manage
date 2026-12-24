@@ -86,7 +86,12 @@
                     @foreach (['success' => 'success', 'error' => 'danger', 'warning' => 'warning', 'info' => 'info', 'status' => 'info'] as $cleFlash => $styleFlash)
                         @if (session($cleFlash))
                             <div class="alert alert-{{ $styleFlash }} alert-dismissible fade show" role="alert">
-                                {{ session($cleFlash) }}
+                                {{-- strip_tags : certains controleurs composent leur message
+                                 en HTML. L'afficher tel quel ouvrirait une injection via
+                                 un nom de client ; l'echapper affichait les balises en
+                                 clair. On retire donc le balisage et on normalise les
+                                 espaces, puis Blade echappe le resultat. --}}
+                            {{ preg_replace('/\s+/u', ' ', trim(strip_tags(session($cleFlash)))) }}
                                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                             </div>
                         @endif
