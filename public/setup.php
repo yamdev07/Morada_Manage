@@ -48,9 +48,9 @@ error_reporting(E_ALL);
 $candidats = [];
 
 $index = __DIR__.'/index.php';
-if (is_file($index)) {
-    $contenu = (string) file_get_contents($index);
-    if (preg_match_all("#__DIR__\s*\.\s*'([^']*vendor/autoload\.php)'#", $contenu, $m)) {
+if (@is_file($index)) {
+    $contenu = (string) @file_get_contents($index);
+    if (@preg_match_all("#__DIR__\s*\.\s*'([^']*vendor/autoload\.php)'#", $contenu, $m)) {
         foreach ($m[1] as $trouve) {
             $candidats[] = __DIR__.$trouve;
         }
@@ -62,9 +62,74 @@ foreach (['/../vendor/autoload.php', '/../private/vendor/autoload.php',
     $candidats[] = __DIR__.$relatif;
 }
 
+/*
+   Chemin impose a la main, si jamais la recherche echoue :
+       setup.php?key=...&racine=/var/www/clients/client1/web21/private/appli
+*/
+if (! empty($_GET['racine'])) {
+    array_unshift($candidats, rtrim((string) $_GET['racine'], '/').'/vendor/autoload.php');
+}
+
+/*
+   Recherche guidee par open_basedir.
+
+   Sur un hebergement mutualise, PHP n'a le droit de lire que certains
+   dossiers : remonter au-dessus du compte declenche un avertissement et
+   echoue. On explore donc uniquement les zones autorisees, et on y cherche
+   un dossier contenant a la fois artisan et vendor/autoload.php.
+*/
+$zones = [];
+foreach (explode(PATH_SEPARATOR, (string) @ini_get('open_basedir')) as $zone) {
+    $zone = rtrim(trim($zone), '/');
+    if ($zone === '' || preg_match('#^/(usr|etc|dev|proc|sys|var/lib)(/|$)#', $zone)) {
+        continue;
+    }
+    $zones[] = $zone;
+}
+$zones[] = __DIR__;
+$zones[] = dirname(__DIR__);
+$zones[] = dirname(__DIR__).'/private';
+
+$aVisiter = [];
+foreach (array_unique($zones) as $zone) {
+    if (@is_dir($zone)) {
+        $aVisiter[] = [$zone, 0];
+    }
+}
+
+$vus = [];
+$examines = 0;
+while ($aVisiter && $examines < 15000) {
+    [$dossier, $niveau] = array_shift($aVisiter);
+    $cle = @realpath($dossier) ?: $dossier;
+    if (isset($vus[$cle])) {
+        continue;
+    }
+    $vus[$cle] = true;
+    $examines++;
+
+    if (@is_file($dossier.'/artisan') && @is_file($dossier.'/vendor/autoload.php')) {
+        $candidats[] = $dossier.'/vendor/autoload.php';
+        continue;
+    }
+    if ($niveau >= 6) {
+        continue;
+    }
+    foreach ((@scandir($dossier) ?: []) as $entree) {
+        if ($entree === '.' || $entree === '..'
+            || in_array($entree, ['vendor', 'node_modules', '.git', 'cache'], true)) {
+            continue;
+        }
+        $sous = $dossier.'/'.$entree;
+        if (@is_dir($sous)) {
+            $aVisiter[] = [$sous, $niveau + 1];
+        }
+    }
+}
+
 $autoload = null;
 foreach ($candidats as $chemin) {
-    if (is_file($chemin)) {
+    if (@is_file($chemin)) {
         $autoload = $chemin;
         break;
     }
