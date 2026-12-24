@@ -75,6 +75,35 @@
             <!-- Page Content -->
             <div id="page-content-wrapper" class="flex-fill">
                 <div class="p-3 h-100">
+                    {{--
+                        Messages flash de l'application.
+                        Les controleurs appellent ->with('error', ...) et
+                        ->with('success', ...) depuis toujours, mais aucune vue ne
+                        les affichait : un check-in qui echouait renvoyait
+                        l'utilisateur sur le formulaire sans le moindre message.
+                        Rendu ici, donc valable pour toutes les pages admin.
+                    --}}
+                    @foreach (['success' => 'success', 'error' => 'danger', 'warning' => 'warning', 'info' => 'info', 'status' => 'info'] as $cleFlash => $styleFlash)
+                        @if (session($cleFlash))
+                            <div class="alert alert-{{ $styleFlash }} alert-dismissible fade show" role="alert">
+                                {{ session($cleFlash) }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                            </div>
+                        @endif
+                    @endforeach
+
+                    @if ($errors->any())
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Le formulaire n'a pas pu etre enregistre :</strong>
+                            <ul class="mb-0 mt-2">
+                                @foreach ($errors->all() as $erreurFlash)
+                                    <li>{{ $erreurFlash }}</li>
+                                @endforeach
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                        </div>
+                    @endif
+
                     @yield('content')
                 </div>
             </div>
