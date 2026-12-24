@@ -826,3 +826,39 @@ body.m-site {
     .m-hero { min-height: 60vh; }
     .m-site { background: #fff; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   DIAPORAMA DU HEROS
+   Plusieurs photos se succedent en fondu. Chaque image garde
+   l'effet Ken Burns defini plus haut ; seule l'opacite du
+   conteneur change, ce qui evite de relancer l'animation.
+   ══════════════════════════════════════════════════════════════ */
+.m-hero-slide {
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 1.6s var(--m-ease);
+    will-change: opacity;
+}
+.m-hero-slide.is-active { opacity: 1; }
+
+.m-hero-dots {
+    position: absolute; left: 50%; bottom: clamp(18px, 3vw, 34px);
+    transform: translateX(-50%);
+    z-index: 4;
+    display: flex; gap: 10px;
+}
+.m-hero-dots button {
+    width: 38px; height: 3px; padding: 0; border: 0;
+    border-radius: 2px; cursor: pointer;
+    background: rgba(255, 255, 255, .34);
+    transition: background .3s var(--m-ease), width .3s var(--m-ease);
+}
+.m-hero-dots button:hover { background: rgba(255, 255, 255, .62); }
+.m-hero-dots button[aria-current="true"] { background: #fff; width: 54px; }
+.m-hero-dots button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+/* Lecture au clavier et confort : on respecte le reglage systeme. */
+@media (prefers-reduced-motion: reduce) {
+    .m-hero-slide { transition: none; }
+    .m-hero-media img { animation: none; }
+}
