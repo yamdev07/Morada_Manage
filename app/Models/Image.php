@@ -19,28 +19,49 @@ class Image extends Model
         return $this->belongsTo(Room::class);
     }
 
-    // CORRIGEZ CETTE MÉTHODE :
-    public function getRoomImage()
+    /**
+     * URL publique de la photo.
+     *
+     * ImageController range le fichier dans public/img/room/{numero}/ et
+     * n'enregistre en base que son nom. L'URL doit donc etre rebatie avec
+     * le numero de la chambre : sans lui, elle designe un fichier qui
+     * n'existe nulle part et le navigateur affiche une image cassee.
+     *
+     * @param  Room|null  $room  la chambre, quand l'appelant l'a deja sous
+     *                           la main, pour eviter une requete de plus
+     */
+    public function getRoomImage(?Room $room = null)
     {
-        // Si l'URL commence par http:// ou https://, utilisez-la directement
-        if (str_starts_with($this->url, 'http://') || str_starts_with($this->url, 'https://')) {
-            return $this->url;
+        $url = ltrim((string) $this->url, '/');
+
+        if ($url === '') {
+            return \App\Helpers\Helper::defaultRoomImage();
         }
 
-        // Sinon, supposez que c'est un chemin dans storage
-        // Enlève le 'storage/' s'il est déjà présent au début
-        $url = ltrim($this->url, '/');
-        if (str_starts_with($url, 'storage/')) {
+        // Adresse complete enregistree telle quelle
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            return $url;
+        }
+
+        // Chemin deja relatif a /public : on le respecte
+        if (str_starts_with($url, 'img/') || str_starts_with($url, 'storage/')) {
             return asset($url);
         }
 
-        // Par défaut, ajoute 'storage/'
-        return asset('storage/'.$url);
+        // Cas courant : seul le nom du fichier est en base
+        $numero = ($room ?? $this->room)?->number;
+        if ($numero !== null && $numero !== '') {
+            return asset('img/room/'.rawurlencode((string) $numero).'/'.rawurlencode($url));
+        }
+
+        return asset($url);
     }
 
-    // Méthode alternative plus simple
+    /**
+     * Alias historique, conserve pour les vues qui l'utilisent encore.
+     */
     public function getImageUrl()
     {
-        return $this->getRoomImage(); // Utilise la même logique
+        return $this->getRoomImage();
     }
 }

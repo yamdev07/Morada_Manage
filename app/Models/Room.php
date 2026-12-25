@@ -185,7 +185,7 @@ class Room extends Model
             $firstImage = $this->images->first();
 
             if (method_exists($firstImage, 'getRoomImage')) {
-                return $firstImage->getRoomImage();
+                return $firstImage->getRoomImage($this);
             }
 
             return $firstImage->url ?? \App\Helpers\Helper::defaultRoomImage();
@@ -193,7 +193,7 @@ class Room extends Model
 
         $image = $this->images()->first();
         if ($image) {
-            return $image->getRoomImage();
+            return $image->getRoomImage($this);
         }
 
         return \App\Helpers\Helper::defaultRoomImage();
