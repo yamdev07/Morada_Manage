@@ -35,6 +35,26 @@ class Customer extends Model
         'payment_preferences',
     ];
 
+    /**
+     * Adresse a afficher pour ce client.
+     *
+     * Les fiches creees a la reception portent l'adresse sur le client
+     * lui-meme ; les plus anciennes ne l'ont que sur le compte lie. Et
+     * quand aucun compte n'existe, ou qu'il s'agit de celui de la
+     * personne a l'accueil, il ne faut surtout pas montrer son adresse
+     * a la place de celle du client.
+     */
+    public function getContactEmailAttribute(): ?string
+    {
+        if (filled($this->email)) {
+            return $this->email;
+        }
+
+        $compte = $this->user;
+
+        return ($compte && $compte->role === 'Customer') ? $compte->email : null;
+    }
+
     protected $casts = [
         'birthdate' => 'date',
         'last_visit' => 'datetime',
@@ -293,7 +313,7 @@ class Customer extends Model
     }
 
     /**
-     * Accesseur: URL de l'avatar
+     * Portrait a afficher pour ce client.
      */
     public function getAvatarUrlAttribute()
     {
@@ -301,12 +321,41 @@ class Customer extends Model
             return $this->user->getAvatar();
         }
 
-        // Générer un avatar basé sur le nom
-        $name = urlencode($this->name);
-        $colors = ['4ecdc4', '45b7d1', '96c93d', 'a363d9', 'e74a3b'];
-        $color = $colors[array_rand($colors)];
+        return $this->vignetteInitiales();
+    }
 
-        return "https://ui-avatars.com/api/?name={$name}&background={$color}&color=fff&size=150&bold=true";
+    /**
+     * Vignette d'initiales, fabriquee ici meme.
+     *
+     * Elle venait d'un service distant : le nom de chaque client partait
+     * chez un tiers a chaque affichage de page, ce qui n'a pas lieu
+     * d'etre pour les hotes d'un hotel. La couleur etait de surcroit
+     * tiree au sort a chaque rendu, si bien qu'une meme fiche changeait
+     * de teinte d'une page a l'autre ; elle decoule maintenant du nom.
+     */
+    private function vignetteInitiales(): string
+    {
+        $mots = preg_split('/\s+/u', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $initiales = '';
+        foreach (array_slice($mots, 0, 2) as $mot) {
+            $initiales .= mb_strtoupper(mb_substr($mot, 0, 1));
+        }
+        if ($initiales === '') {
+            $initiales = '?';
+        }
+
+        $palette = ['#4ecdc4', '#45b7d1', '#96c93d', '#a363d9', '#e74a3b'];
+        $couleur = $palette[abs(crc32((string) $this->name)) % count($palette)];
+
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">'
+            .'<rect width="150" height="150" fill="'.$couleur.'"/>'
+            .'<text x="75" y="75" font-family="Inter, Helvetica, Arial, sans-serif" font-size="58"'
+            .' font-weight="700" fill="#ffffff" text-anchor="middle" dominant-baseline="central">'
+            .htmlspecialchars($initiales, ENT_QUOTES | ENT_XML1, 'UTF-8')
+            .'</text></svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     /**

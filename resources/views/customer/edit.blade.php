@@ -675,7 +675,7 @@ textarea.form-control {
                                    class="form-control" 
                                    id="email"
                                    name="email" 
-                                   value="{{ $customer->user->email ?? '' }}"
+                                   value="{{ $customer->contact_email ?? '' }}"
                                    disabled>
                             <small class="text-muted" style="font-size: 0.688rem; margin-top: 4px; display: block;">
                                 <i class="fas fa-info-circle"></i>

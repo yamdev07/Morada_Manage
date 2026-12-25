@@ -392,7 +392,7 @@
             <div class="col-lg-4">
                 <div class="profile-card">
                     <div class="profile-header">
-                        <img src="{{ $customer->user->getAvatar() }}" 
+                        <img src="{{ $customer->avatar_url }}" 
                              alt="{{ $customer->name }}" 
                              class="profile-avatar">
                         <div class="profile-name">{{ $customer->name }}</div>

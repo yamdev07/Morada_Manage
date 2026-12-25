@@ -1036,7 +1036,7 @@
                     </div>
                     <div style="flex: 1;">
                         <div class="customer-info-label">Email</div>
-                        <div class="customer-info-value">{{ $customer->user->email }}</div>
+                        <div class="customer-info-value">{{ $customer->contact_email ?? 'Non communiqué' }}</div>
                     </div>
                 </div>
                 @endif
