@@ -28,17 +28,68 @@ class Helper
                 continue;
             }
 
-            if (Str::startsWith($candidate, ['http://', 'https://', '//'])) {
-                return $candidate;
-            }
-
-            $relative = ltrim($candidate, '/');
-            if (is_file(public_path($relative))) {
-                return asset($relative);
+            $resolue = self::photoSiPresente((string) $candidate);
+            if ($resolue !== null) {
+                return $resolue;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Valide un candidat, ou null s'il ne donnerait rien a l'ecran.
+     *
+     * Une URL absolue vers un autre domaine est acceptee telle quelle : on
+     * ne peut pas verifier un fichier distant. Une URL absolue vers notre
+     * propre site, elle, est verifiee sur le disque. Sans ce controle, une
+     * photo effacee ou jamais arrivee sur le serveur produit une image
+     * cassee dans le navigateur, alors que le candidat suivant aurait pu
+     * prendre le relais.
+     */
+    private static function photoSiPresente(string $candidat): ?string
+    {
+        if (Str::startsWith($candidat, ['http://', 'https://', '//'])) {
+            $chemin = self::cheminLocalDeLUrl($candidat);
+            if ($chemin === null) {
+                return $candidat;
+            }
+
+            return is_file(public_path($chemin)) ? $candidat : null;
+        }
+
+        $relative = ltrim($candidat, '/');
+
+        return is_file(public_path($relative)) ? asset($relative) : null;
+    }
+
+    /**
+     * Chemin relatif a /public si l'URL designe ce site, sinon null.
+     */
+    private static function cheminLocalDeLUrl(string $url): ?string
+    {
+        $hote = parse_url($url, PHP_URL_HOST);
+        if (! $hote) {
+            return null;
+        }
+
+        $notres = [];
+        $configure = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if ($configure) {
+            $notres[] = strtolower($configure);
+        }
+        if (app()->bound('request')) {
+            $courant = request()->getHost();
+            if ($courant) {
+                $notres[] = strtolower($courant);
+            }
+        }
+
+        if (! in_array(strtolower($hote), $notres, true)) {
+            return null;
+        }
+
+        return ltrim(rawurldecode((string) parse_url($url, PHP_URL_PATH)), '/');
     }
 
     /**
