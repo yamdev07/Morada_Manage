@@ -286,14 +286,21 @@ if ($action === 'creer') {
         echo (@unlink($lien) ? "  ancien lien retire\n" : "  ECHEC : ancien lien impossible a retirer\n");
     } elseif (@is_dir($lien)) {
         $dedans = array_values(array_diff((array) (@scandir($lien) ?: []), ['.', '..']));
-        if ($dedans) {
-            exit("  ARRET : $lien est un vrai dossier et contient ".count($dedans)." entree(s).\n"
+
+        // Un .gitignore seul ne contient aucune donnee : c'est le vestige
+        // d'un depot, pas un dossier de fichiers a preserver.
+        $sansValeur = array_values(array_diff($dedans, ['.gitignore', 'index.html']));
+        if ($sansValeur) {
+            exit("  ARRET : $lien est un vrai dossier et contient ".count($sansValeur)." fichier(s) utile(s).\n"
                 ."  Rien n'est touche. A examiner par FTP avant d'aller plus loin.\n");
+        }
+        foreach ($dedans as $vestige) {
+            @unlink($lien.'/'.$vestige);
         }
         if (! @rmdir($lien)) {
             exit("  ARRET : dossier vide mais impossible a retirer. A faire par FTP.\n");
         }
-        echo "  dossier vide retire, il prenait la place du lien\n";
+        echo '  dossier retire ('.(implode(', ', $dedans) ?: 'vide')."), il prenait la place du lien\n";
     } elseif (@file_exists($lien)) {
         exit("  ARRET : $lien existe et n'est ni un lien ni un dossier.\n");
     }
