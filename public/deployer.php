@@ -313,7 +313,7 @@ $versApplication = [
 /* Jamais recopies dans le dossier public. */
 $exclusPublic = [
     'index.php',        // remplace par deploy/index.php, adapte au serveur
-    'deployer.php', 'reparer.php', 'setup.php', 'trouver.php',
+    'reparer.php', 'setup.php', 'trouver.php',
     'diag.php', 'ou-est-laravel.php',
     'storage',          // lien symbolique vers storage/app/public
     '.htaccess',        // propre au serveur, jamais ecrase
@@ -506,7 +506,28 @@ if ($action === 'deployer') {
         }
         echo "  vues compilees supprimees : $vues\n";
 
-        /* 5. Marqueur de version */
+        /* 5. Le lien public vers storage. */
+        echo "\n--- 6. Lien /storage ---\n";
+        $sourceStorage = $racine.'/storage/app/public';
+        $lienStorage = $public.'/storage';
+        if (! @is_dir($sourceStorage)) {
+            @mkdir($sourceStorage, 0775, true);
+        }
+        if (@is_link($lienStorage) && @is_dir($lienStorage)) {
+            echo "  deja en place\n";
+        } elseif (@is_dir($lienStorage) && ! @is_link($lienStorage)) {
+            echo "  laisse tel quel : c'est un vrai dossier, pas un lien\n";
+        } else {
+            if (@is_link($lienStorage)) {
+                @unlink($lienStorage);
+                echo "  lien brise retire\n";
+            }
+            echo @symlink($sourceStorage, $lienStorage)
+                ? "  LIEN CREE vers $sourceStorage\n"
+                : "  ECHEC : symlink() refuse. Les photos du back-office resteront invisibles.\n";
+        }
+
+        /* 6. Marqueur de version */
         $sha = '?';
         $reponse = lireUrl('https://api.github.com/repos/'.DEPOT.'/commits/'.rawurlencode($ref));
         if ($reponse !== null) {

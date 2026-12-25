@@ -1,0 +1,224 @@
+<?php
+/**
+ * Morada Lodge — lien public vers storage.
+ *
+ * Les photos televersees depuis le back-office sont rangees dans
+ * storage/app/public, hors du dossier public. Laravel les sert grace a un
+ * lien symbolique /storage qui pointe dessus. Sur cet hebergement ce lien
+ * doit viser deux dossiers eloignes :
+ *
+ *     /var/www/clients/client1/web21/web/storage
+ *         -> /var/www/clients/client1/web21/private/laravel/storage/app/public
+ *
+ * `php artisan storage:link` ne sait pas le faire ici : il se fie a
+ * public_path(), qui ne vaut le bon dossier qu'au travers du point d'entree
+ * du serveur. Sans ce lien, chaque photo du back-office s'affiche cassee.
+ *
+ * ── Cle ──────────────────────────────────────────────────────────────
+ * Lue dans le .env de l'application, jamais ecrite ici, la meme que
+ * reparer.php et deployer.php :
+ *
+ *     REPARER_KEY=votre-mot-long
+ *
+ * ── Actions ──────────────────────────────────────────────────────────
+ *   etat       (defaut) ce que vise le lien, et ce que contient la source
+ *   creer      cree le lien, ou le repare s'il pointe dans le vide
+ *   supprimer  auto-suppression du fichier
+ */
+
+header('Content-Type: text/plain; charset=utf-8');
+@ini_set('display_errors', '1');
+error_reporting(E_ALL);
+
+/* ------------------------------------------------------------------ */
+
+function racineLaravel(): ?string
+{
+    $connus = [
+        dirname(__DIR__).'/private/laravel',
+        '/var/www/clients/client1/web21/private/laravel',
+        dirname(__DIR__, 2).'/private/laravel',
+        dirname(__DIR__),
+    ];
+    foreach ($connus as $c) {
+        if (@is_file($c.'/artisan') && @is_file($c.'/vendor/autoload.php')) {
+            return $c;
+        }
+    }
+
+    $aVisiter = [];
+    foreach (explode(PATH_SEPARATOR, (string) @ini_get('open_basedir')) as $zone) {
+        $zone = rtrim(trim($zone), '/');
+        if ($zone !== ''
+            && ! preg_match('#^/(usr|etc|dev|proc|sys|var/lib|tmp)(/|$)#', $zone)
+            && @is_dir($zone)) {
+            $aVisiter[] = [$zone, 0];
+        }
+    }
+    if (! $aVisiter) {
+        $aVisiter[] = [dirname(__DIR__), 0];
+    }
+
+    $vus = [];
+    while ($aVisiter) {
+        [$dossier, $niveau] = array_shift($aVisiter);
+        $cle = @realpath($dossier) ?: $dossier;
+        if (isset($vus[$cle])) {
+            continue;
+        }
+        $vus[$cle] = true;
+
+        if (@is_file($dossier.'/artisan') && @is_file($dossier.'/vendor/autoload.php')) {
+            return $dossier;
+        }
+        if ($niveau >= 5) {
+            continue;
+        }
+        foreach ((@scandir($dossier) ?: []) as $entree) {
+            if ($entree === '.' || $entree === '..'
+                || in_array($entree, ['vendor', 'node_modules', '.git'], true)) {
+                continue;
+            }
+            if (@is_dir($dossier.'/'.$entree)) {
+                $aVisiter[] = [$dossier.'/'.$entree, $niveau + 1];
+            }
+        }
+    }
+
+    return null;
+}
+
+function cleAttendue(?string $racine): string
+{
+    $depuisEnv = getenv('REPARER_KEY');
+    if (is_string($depuisEnv) && $depuisEnv !== '') {
+        return $depuisEnv;
+    }
+    if ($racine === null) {
+        return '';
+    }
+    foreach ((@file($racine.'/.env') ?: []) as $ligne) {
+        if (preg_match('/^\s*REPARER_KEY\s*=\s*(.*)$/', $ligne, $m)) {
+            return trim($m[1], " \t\"'\r\n");
+        }
+    }
+
+    return '';
+}
+
+$racine = racineLaravel();
+$cleAttendue = cleAttendue($racine);
+
+if ($cleAttendue === '') {
+    http_response_code(403);
+    exit("Aucune cle configuree.\n\n"
+        ."Ajoutez REPARER_KEY=... dans le .env de l'application.\n");
+}
+if (! hash_equals($cleAttendue, (string) ($_GET['cle'] ?? ''))) {
+    http_response_code(403);
+    exit("Cle invalide.\n");
+}
+
+$action = (string) ($_GET['action'] ?? 'etat');
+
+echo "=== LIEN STORAGE MORADA — action : $action ===\n\n";
+
+if ($racine === null) {
+    exit("Application introuvable dans les zones autorisees.\n");
+}
+
+$source = $racine.'/storage/app/public';
+$lien = __DIR__.'/storage';
+
+echo "Source attendue : $source\n";
+echo "Lien a creer    : $lien\n\n";
+
+/* --------------------------- supprimer ---------------------------- */
+if ($action === 'supprimer') {
+    exit(@unlink(__FILE__)
+        ? "Fichier supprime.\n"
+        : "Suppression impossible, retirez-le par FTP.\n");
+}
+
+/** Decrit l'etat actuel du lien. */
+function etatDuLien(string $lien, string $source): string
+{
+    if (@is_link($lien)) {
+        $cible = @readlink($lien);
+        $valide = @is_dir($lien);
+
+        return 'lien symbolique vers '.($cible ?: '?')
+            .($valide ? ' (valide)' : ' (BRISE : la cible n\'existe pas)');
+    }
+    if (@is_dir($lien)) {
+        return 'un vrai dossier, pas un lien';
+    }
+    if (@file_exists($lien)) {
+        return 'un fichier, ce qui est anormal';
+    }
+
+    return 'ABSENT';
+}
+
+echo '--- Etat du lien ---'."\n";
+echo '  '.etatDuLien($lien, $source)."\n\n";
+
+echo '--- Source ---'."\n";
+if (! @is_dir($source)) {
+    echo "  ABSENTE : $source\n";
+} else {
+    $entrees = array_values(array_diff((array) (@scandir($source) ?: []), ['.', '..']));
+    echo '  '.count($entrees)." entree(s)\n";
+    foreach (array_slice($entrees, 0, 25) as $e) {
+        $c = $source.'/'.$e;
+        echo '    '.(@is_dir($c) ? '[dossier] ' : '          ').$e
+            .(@is_file($c) ? ' — '.number_format((int) @filesize($c), 0, ',', ' ').' octets' : '')."\n";
+    }
+    if (count($entrees) > 25) {
+        echo '    … et '.(count($entrees) - 25)." autres\n";
+    }
+}
+
+/* ----------------------------- etat ------------------------------- */
+if ($action === 'etat') {
+    exit("\n=== FIN ===\n");
+}
+
+/* ----------------------------- creer ------------------------------ */
+if ($action === 'creer') {
+    echo "\n--- Creation ---\n";
+
+    if (! @is_dir($source) && ! @mkdir($source, 0775, true)) {
+        exit("  ECHEC : impossible de creer $source\n");
+    }
+
+    /* Un lien brise doit partir avant d'etre refait. */
+    if (@is_link($lien)) {
+        if (@is_dir($lien) && @realpath($lien) === @realpath($source)) {
+            exit("  Rien a faire : le lien existe deja et pointe au bon endroit.\n\n=== FIN ===\n");
+        }
+        echo (@unlink($lien) ? "  ancien lien retire\n" : "  ECHEC : ancien lien impossible a retirer\n");
+    } elseif (@is_dir($lien)) {
+        exit("  ARRET : $lien est un vrai dossier, pas un lien.\n"
+            ."  Il contient peut-etre des fichiers. A examiner par FTP avant d'aller plus loin.\n");
+    } elseif (@file_exists($lien)) {
+        exit("  ARRET : $lien existe et n'est ni un lien ni un dossier.\n");
+    }
+
+    if (@symlink($source, $lien)) {
+        echo "  LIEN CREE\n";
+        echo '  verification : '.etatDuLien($lien, $source)."\n";
+        exit("\n=== FIN ===\n");
+    }
+
+    echo "  ECHEC de symlink()\n";
+    $desactivees = (string) @ini_get('disable_functions');
+    if (stripos($desactivees, 'symlink') !== false) {
+        echo "  symlink() est desactivee par l'hebergeur.\n";
+    }
+    echo "  Creez le lien par FTP ou demandez-le au support, de :\n";
+    echo "    $lien\n  vers :\n    $source\n";
+    exit("\n=== FIN ===\n");
+}
+
+echo "\nAction inconnue. Valeurs possibles : etat, creer, supprimer\n";

@@ -15,26 +15,10 @@
       $eager  bool          désactive le chargement différé (héros uniquement)
 --}}
 @php
-    $candidates = is_array($src ?? null) ? $src : [$src ?? null];
-
-    $resolved = null;
-    foreach ($candidates as $candidate) {
-        if (! $candidate) {
-            continue;
-        }
-
-        // URL absolue : on fait confiance à la source distante
-        if (Str::startsWith($candidate, ['http://', 'https://', '//'])) {
-            $resolved = $candidate;
-            break;
-        }
-
-        $relative = ltrim($candidate, '/');
-        if (is_file(public_path($relative))) {
-            $resolved = asset($relative);
-            break;
-        }
-    }
+    // Résolution centralisée : une photo annoncée mais absente du serveur
+    // laisse la place au candidat suivant, puis à la plaque maison. Sans
+    // cela le navigateur afficherait une image cassée.
+    $resolved = \App\Helpers\Helper::photo($src ?? null);
 
     $wrapperClass = trim(
         'm-photo '
