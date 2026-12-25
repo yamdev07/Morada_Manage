@@ -62,6 +62,18 @@ require $racine.'/vendor/autoload.php';
 
 $app = require_once $racine.'/bootstrap/app.php';
 
+/*
+| Le dossier public n'est pas $racine.'/public' mais CE dossier-ci.
+|
+| Sans cette ligne, public_path() pointe dans l'application, ou aucun
+| navigateur ne va jamais chercher un fichier. Consequences concretes :
+|   - les photos du site vitrine sont jugees absentes (is_file() echoue)
+|     et remplacees par une plaque « Photographie a venir » ;
+|   - le manifeste de Vite est introuvable cote back-office ;
+|   - les empreintes de version des feuilles de style valent 1.
+*/
+$app->usePublicPath(__DIR__);
+
 $kernel = $app->make(Kernel::class);
 
 $response = tap($kernel->handle(
