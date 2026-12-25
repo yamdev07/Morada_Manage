@@ -161,7 +161,15 @@ function etatDuLien(string $lien, string $source): string
 }
 
 echo '--- Etat du lien ---'."\n";
-echo '  '.etatDuLien($lien, $source)."\n\n";
+echo '  '.etatDuLien($lien, $source)."\n";
+if (@is_dir($lien) && ! @is_link($lien)) {
+    $dedans = array_values(array_diff((array) (@scandir($lien) ?: []), ['.', '..']));
+    echo '  contenu : '.count($dedans)." entree(s)\n";
+    foreach (array_slice($dedans, 0, 20) as $e) {
+        echo '      '.$e."\n";
+    }
+}
+echo "\n";
 
 echo '--- Source ---'."\n";
 if (! @is_dir($source)) {
@@ -277,8 +285,15 @@ if ($action === 'creer') {
         }
         echo (@unlink($lien) ? "  ancien lien retire\n" : "  ECHEC : ancien lien impossible a retirer\n");
     } elseif (@is_dir($lien)) {
-        exit("  ARRET : $lien est un vrai dossier, pas un lien.\n"
-            ."  Il contient peut-etre des fichiers. A examiner par FTP avant d'aller plus loin.\n");
+        $dedans = array_values(array_diff((array) (@scandir($lien) ?: []), ['.', '..']));
+        if ($dedans) {
+            exit("  ARRET : $lien est un vrai dossier et contient ".count($dedans)." entree(s).\n"
+                ."  Rien n'est touche. A examiner par FTP avant d'aller plus loin.\n");
+        }
+        if (! @rmdir($lien)) {
+            exit("  ARRET : dossier vide mais impossible a retirer. A faire par FTP.\n");
+        }
+        echo "  dossier vide retire, il prenait la place du lien\n";
     } elseif (@file_exists($lien)) {
         exit("  ARRET : $lien existe et n'est ni un lien ni un dossier.\n");
     }
