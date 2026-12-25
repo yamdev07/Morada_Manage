@@ -179,8 +179,86 @@ if (! @is_dir($source)) {
     }
 }
 
+/* ------------------- Photos de chambres --------------------------- */
+
+/*
+| ImageController ecrit dans public_path('img/room/{numero}'). Avant que
+| le point d'entree du serveur n'appelle usePublicPath(), public_path()
+| designait $racine/public, hors du dossier servi par le web : les photos
+| televersees y sont restees, invisibles. On les cherche aux deux endroits.
+*/
+$ancien = $racine.'/public/img/room';
+$correct = __DIR__.'/img/room';
+
+function inventaire(string $dossier): array
+{
+    if (! @is_dir($dossier)) {
+        return [];
+    }
+    $trouve = [];
+    foreach ((@scandir($dossier) ?: []) as $chambre) {
+        if ($chambre === '.' || $chambre === '..' || ! @is_dir($dossier.'/'.$chambre)) {
+            continue;
+        }
+        foreach ((@scandir($dossier.'/'.$chambre) ?: []) as $f) {
+            if ($f !== '.' && $f !== '..' && @is_file($dossier.'/'.$chambre.'/'.$f)) {
+                $trouve[] = $chambre.'/'.$f;
+            }
+        }
+    }
+    sort($trouve);
+
+    return $trouve;
+}
+
+$horsLigne = inventaire($ancien);
+$enLigne = inventaire($correct);
+
+echo "\n--- Photos de chambres ---\n";
+echo '  hors du dossier public : '.count($horsLigne).' — '.$ancien."\n";
+foreach (array_slice($horsLigne, 0, 20) as $f) {
+    echo '      '.$f."\n";
+}
+echo '  servies par le web     : '.count($enLigne).' — '.$correct."\n";
+foreach (array_slice($enLigne, 0, 20) as $f) {
+    echo '      '.$f."\n";
+}
+
 /* ----------------------------- etat ------------------------------- */
 if ($action === 'etat') {
+    exit("\n=== FIN ===\n");
+}
+
+/* --------------------------- rapatrier ---------------------------- */
+if ($action === 'rapatrier') {
+    echo "\n--- Rapatriement ---\n";
+    if (! $horsLigne) {
+        exit("  Rien a deplacer.\n\n=== FIN ===\n");
+    }
+    $faits = $sautes = $echecs = 0;
+    foreach ($horsLigne as $relatif) {
+        $de = $ancien.'/'.$relatif;
+        $vers = $correct.'/'.$relatif;
+        if (@is_file($vers)) {
+            $sautes++;
+            echo '  deja la  : '.$relatif."\n";
+            continue;
+        }
+        if (! @is_dir(dirname($vers)) && ! @mkdir(dirname($vers), 0775, true)) {
+            $echecs++;
+            echo '  ECHEC    : '.$relatif." (dossier)\n";
+            continue;
+        }
+        if (@copy($de, $vers)) {
+            $faits++;
+            echo '  COPIEE   : '.$relatif."\n";
+        } else {
+            $echecs++;
+            echo '  ECHEC    : '.$relatif."\n";
+        }
+    }
+    echo "\n  copiees : $faits, deja presentes : $sautes, echecs : $echecs\n";
+    echo "  (les originaux sont laisses en place, rien n'est supprime)\n";
     exit("\n=== FIN ===\n");
 }
 
@@ -221,4 +299,4 @@ if ($action === 'creer') {
     exit("\n=== FIN ===\n");
 }
 
-echo "\nAction inconnue. Valeurs possibles : etat, creer, supprimer\n";
+echo "\nAction inconnue. Valeurs possibles : etat, creer, rapatrier, supprimer\n";
