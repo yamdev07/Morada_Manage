@@ -41,7 +41,10 @@ class StoreCustomerRequest extends FormRequest
             'job' => 'required',
             'birthdate' => 'required|date',
             'gender' => 'required|in:Male,Female',
-            'email' => 'required|unique:users,email',
+            // Un client de passage peut refuser son adresse. Sans e-mail,
+            // aucun compte n'est cree : la fiche existe quand meme.
+            'email' => 'nullable|email|unique:users,email',
+            'phone' => 'nullable|string|max:50',
             'avatar' => 'mimes:png,jpg',
         ];
     }

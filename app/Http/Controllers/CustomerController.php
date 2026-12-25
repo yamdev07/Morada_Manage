@@ -109,11 +109,21 @@ class CustomerController extends Controller
             return response()->json([]);
         }
         
+        // Les conditions sont groupees : sans la parenthese, un filtre
+        // ajoute plus tard a cette requete serait annule par les OR.
+        // L'adresse est cherchee sur la fiche client autant que sur le
+        // compte lie : la reception la saisit sur la fiche, et c'est
+        // justement la que la recherche ne regardait pas.
         $customers = Customer::with('user')
-            ->where('name', 'LIKE', "%{$search}%")
-            ->orWhere('phone', 'LIKE', "%{$search}%")
-            ->orWhereHas('user', function ($query) use ($search) {
-                $query->where('email', 'LIKE', "%{$search}%");
+            ->where(function ($requete) use ($search) {
+                $requete->where('name', 'LIKE', "%{$search}%")
+                    ->orWhere('email', 'LIKE', "%{$search}%")
+                    ->orWhere('phone', 'LIKE', "%{$search}%")
+                    ->orWhere('id', $search)
+                    ->orWhereHas('user', function ($compte) use ($search) {
+                        $compte->where('email', 'LIKE', "%{$search}%")
+                            ->where('role', 'Customer');
+                    });
             })
             ->limit(10)
             ->get()
@@ -122,7 +132,7 @@ class CustomerController extends Controller
                     'id' => $customer->id,
                     'name' => $customer->name,
                     'phone' => $customer->phone,
-                    'email' => $customer->user->email ?? null,
+                    'email' => $customer->contact_email,
                     'reservation_count' => $customer->transactions()->count(),
                 ];
             });

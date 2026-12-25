@@ -55,7 +55,7 @@
             </div>
             <div class="col-md-4 mt-2">
                 <div class="card shadow-sm">
-                    <img src="{{ $customer->user->getAvatar() }}"
+                    <img src="{{ $customer->avatar_url }}"
                         style="border-top-right-radius: 0.5rem; border-top-left-radius: 0.5rem">
                     <div class="card-body">
                         <table>

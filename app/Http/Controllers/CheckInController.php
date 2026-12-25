@@ -469,7 +469,10 @@ class CheckInController extends Controller
                 'gender' => 'Male',
                 'job' => 'Non spécifié',
                 'birthdate' => now()->subYears(30)->format('Y-m-d'),
-                'user_id' => auth()->id(),
+                // Pas de compte pour un client de passage. On y mettait
+                // l'identifiant du receptionniste, si bien que la fiche
+                // affichait son adresse et son avatar a la place.
+                'user_id' => null,
             ]);
 
             // Calculer le nombre de nuits et le prix total

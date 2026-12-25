@@ -13,10 +13,19 @@ class CustomerRepository implements CustomerRepositoryInterface
     {
         return Customer::with('user')->orderBy('id', 'DESC')
             ->when($request->search, function ($query) use ($request) {
-                $query->where('name', 'Like', '%'.$request->search.'%')
-                    ->orWhere('id', 'Like', '%'.$request->search.'%')
-                    ->orWhere('phone', 'Like', '%'.$request->search.'%')
-                    ->orWhere('email', 'Like', '%'.$request->search.'%');
+                // Groupe ferme : sinon un filtre ajoute a cette requete
+                // serait neutralise par les OR qui suivent.
+                $query->where(function ($requete) use ($request) {
+                    $terme = '%'.$request->search.'%';
+                    $requete->where('name', 'Like', $terme)
+                        ->orWhere('id', 'Like', $terme)
+                        ->orWhere('phone', 'Like', $terme)
+                        ->orWhere('email', 'Like', $terme)
+                        ->orWhereHas('user', function ($compte) use ($terme) {
+                            $compte->where('email', 'Like', $terme)
+                                ->where('role', 'Customer');
+                        });
+                });
             })
             ->paginate(8)
             ->appends($request->all());
@@ -32,36 +41,49 @@ class CustomerRepository implements CustomerRepositoryInterface
             ->count();
     }
 
+    /**
+     * Enregistre un client.
+     *
+     * Le compte n'est cree que si une adresse e-mail est fournie :
+     * users.email est obligatoire et unique, donc exiger un compte
+     * revenait a exiger une adresse, ce qu'un client de passage refuse
+     * parfois. L'adresse et le telephone sont desormais copies sur la
+     * fiche elle-meme, faute de quoi la recherche par e-mail ne trouvait
+     * rien : elle interroge customers, pas users.
+     */
     public static function store($request)
     {
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => bcrypt($request->birthdate),
-            'role' => 'Customer',
-            'random_key' => Str::random(60),
-        ]);
+        $user = null;
 
-        if ($request->hasFile('avatar')) {
-            $path = 'img/user/'.$user->name.'-'.$user->id;
-            $path = public_path($path);
-            $file = $request->file('avatar');
+        if (filled($request->email)) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => bcrypt($request->birthdate),
+                'role' => 'Customer',
+                'random_key' => Str::random(60),
+            ]);
 
-            $imageRepository = new ImageRepository;
+            if ($request->hasFile('avatar')) {
+                $path = public_path('img/user/'.$user->name.'-'.$user->id);
+                $file = $request->file('avatar');
 
-            $imageRepository->uploadImage($path, $file);
+                (new ImageRepository)->uploadImage($path, $file);
 
-            $user->avatar = $file->getClientOriginalName();
-            $user->save();
+                $user->avatar = $file->getClientOriginalName();
+                $user->save();
+            }
         }
 
         return Customer::create([
-            'name' => $user->name,
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
             'address' => $request->address,
             'job' => $request->job,
             'birthdate' => $request->birthdate,
             'gender' => $request->gender,
-            'user_id' => $user->id,
+            'user_id' => $user?->id,
         ]);
     }
 }

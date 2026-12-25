@@ -484,7 +484,7 @@ body {
                 </div>
                 <div class="card__body">
                     <img class="guest-avatar" 
-                         src="{{ $customer->user->getAvatar() }}" 
+                         src="{{ $customer->avatar_url }}" 
                          alt="{{ $customer->name }}">
                     <h4 class="guest-name">{{ $customer->name }}</h4>
                     <div class="guest-info">
@@ -493,7 +493,7 @@ body {
                                 <i class="fas fa-envelope"></i>
                             </div>
                             <div class="guest-info__text">
-                                {{ $customer->user->email }}
+                                {{ $customer->contact_email ?? 'Non communiqué' }}
                             </div>
                         </div>
                         <div class="guest-info__item">
