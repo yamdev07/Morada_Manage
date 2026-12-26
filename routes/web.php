@@ -406,7 +406,19 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Customer,Housekeep
     Route::get('/my-transaction/{transaction}', [TransactionController::class, 'show'])->name('transaction.show.customer')
         ->middleware('checkrole:Customer');
 
-    // ==================== RESTAURANT (ACCESSIBLE À TOUS) ====================
+});
+
+/*
+| Le restaurant etait pose dans le groupe commun, ouvert aussi aux roles
+| Customer et Housekeeping : un client de l'hotel, des lors qu'il avait
+| un compte, atteignait /restaurant/sales et y lisait le chiffre
+| d'affaires. Le bloc a donc son propre controle.
+|
+| La reservation de table du site vitrine, elle, reste publique : elle
+| passe par restaurant/reservation, hors de ce groupe.
+*/
+Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist']], function () {
+    // ==================== RESTAURANT ====================
     Route::prefix('restaurant')->name('restaurant.')->group(function () {
         // Hub du service
         Route::get('/', [RestaurantController::class, 'index'])->name('index');
