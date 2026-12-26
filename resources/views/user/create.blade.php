@@ -171,6 +171,9 @@
                                                         <option value="Housekeeping" @if (old('role') == 'Housekeeping') selected @endif>
                                                             🧹 Femme de ménage
                                                         </option>
+                                                        <option value="Restaurant" @if (old('role') == 'Restaurant') selected @endif>
+                                                            🍽️ Service restaurant
+                                                        </option>
                                                         <option value="Customer" @if (old('role') == 'Customer') selected @endif>
                                                             👤 Client
                                                         </option>
@@ -724,6 +727,7 @@ document.addEventListener('DOMContentLoaded', function() {
         'Admin': 'Accès complet au système avec tous les privilèges administratifs. Peut gérer les utilisateurs, les réservations, et configurer le système.',
         'Receptionist': 'Gère les réservations, l\'accueil des clients, et les opérations quotidiennes de la réception.',
         'Housekeeping': 'Responsable de l\'entretien des chambres et du nettoyage de l\'établissement.',
+        'Restaurant': 'Service en salle : prend et suit les commandes, consulte la carte et tient les réservations de table. Ne voit pas les recettes, ne modifie pas la carte, et n\'a aucun accès à l\'hôtel (arrivées, paiements de séjour, caisse).',
         'Customer': 'Accès limité pour effectuer des réservations et consulter son historique.'
     };
     

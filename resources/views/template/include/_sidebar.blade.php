@@ -133,11 +133,18 @@
                 <!-- ═══════════════════════════════════════
                      OPÉRATIONS
                      ═══════════════════════════════════════ -->
-                @if(in_array(auth()->user()->role, ['Super', 'Admin', 'Receptionist']))
+                {{-- Le service en salle entre dans cette section, mais n'y voit
+                     que le restaurant : ni la liste des clients, ni la caisse. --}}
+                @if(in_array(auth()->user()->role, ['Super', 'Admin', 'Receptionist', 'Restaurant']))
+                {{-- Forme @php ... @endphp et non @php(...) : ce fichier contient
+                     deja des blocs @php, et Blade aurait pris la version en ligne
+                     pour l'ouverture d'un bloc, avalant tout jusqu'au prochain
+                     @endphp — soit une bonne moitie du menu. --}}
+                @php $horsSalle = auth()->user()->role !== 'Restaurant'; @endphp
                 <div class="nav-section">
-                    <div class="nav-section-title">Opérations</div>
+                    <div class="nav-section-title">{{ $horsSalle ? 'Opérations' : 'Service' }}</div>
 
-                    @if(Route::has('transaction.index'))
+                    @if($horsSalle && Route::has('transaction.index'))
                     <a href="{{ route('transaction.index') }}"
                        class="nav-item {{ ($activeClass('transaction.', false) && !str_contains($currentRoute, 'transaction.reservation.')) ? 'active' : '' }}">
                         <div class="nav-icon">
@@ -150,7 +157,7 @@
                     </a>
                     @endif
 
-                    @if(Route::has('cashier.dashboard'))
+                    @if($horsSalle && Route::has('cashier.dashboard'))
                     <a href="{{ route('cashier.dashboard') }}"
                        class="nav-item {{ $activeClass('cashier.', false) }}">
                         <div class="nav-icon">

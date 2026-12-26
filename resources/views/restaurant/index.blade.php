@@ -4,6 +4,14 @@
 
 @include('restaurant.partials.hub-styles')
 
+@php
+    // Le service en salle prend les commandes mais ne voit pas les
+    // recettes : ni l'encaisse du jour, ni le classement des plats, ni
+    // l'acces a la page des ventes. Les routes le refusent deja ; sans
+    // cela l'ecran afficherait des liens qui mènent a un refus.
+    $voitRecettes = auth()->user()->role !== 'Restaurant';
+@endphp
+
 <div class="rs-page">
 
     {{-- ════════ EN-TÊTE ════════ --}}
@@ -27,9 +35,11 @@
             <a href="{{ route('restaurant.menus') }}" class="rs-btn rs-btn-ghost">
                 <i class="fas fa-book-open"></i> La carte
             </a>
+            @if($voitRecettes)
             <a href="{{ route('restaurant.sales') }}" class="rs-btn rs-btn-ghost">
                 <i class="fas fa-chart-line"></i> Ventes
             </a>
+            @endif
         </div>
     </div>
 
@@ -61,6 +71,7 @@
             </div>
         </div>
 
+        @if($voitRecettes)
         <div class="rs-stat rs-stat--revenue">
             <div class="rs-stat-top">
                 <div>
@@ -73,6 +84,7 @@
                 <i class="fas fa-check-circle me-1"></i> commandes payées
             </div>
         </div>
+        @endif
 
         <div class="rs-stat rs-stat--tables">
             <div class="rs-stat-top">
@@ -312,6 +324,8 @@
                 </div>
             @endif
 
+            {{-- Le classement affiche le chiffre d'affaires par plat --}}
+            @if($voitRecettes)
             <div class="rs-panel">
                 <div class="rs-panel-head">
                     <h2 class="rs-panel-title"><i class="fas fa-ranking-star"></i> Plats les plus commandés</h2>
@@ -337,6 +351,7 @@
                     @endforelse
                 </div>
             </div>
+            @endif
         </div>
     </div>
 
@@ -363,6 +378,7 @@
                 <span>{{ $stats['menus_total'] }} plats · {{ $stats['menus_unavailable'] }} épuisé(s)</span>
             </div>
         </a>
+        @if($voitRecettes)
         <a href="{{ route('restaurant.sales') }}" class="rs-quick-item">
             <div class="rs-quick-icon"><i class="fas fa-chart-line"></i></div>
             <div class="rs-quick-text">
@@ -370,6 +386,7 @@
                 <span>Chiffre d'affaires et top plats</span>
             </div>
         </a>
+        @endif
         <a href="{{ route('frontend.restaurant') }}" target="_blank" class="rs-quick-item">
             <div class="rs-quick-icon"><i class="fas fa-globe"></i></div>
             <div class="rs-quick-text">

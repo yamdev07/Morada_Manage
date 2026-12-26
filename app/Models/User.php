@@ -288,7 +288,7 @@ class User extends Authenticatable
      */
     public function scopeStaff($query)
     {
-        return $query->whereIn('role', ['Admin', 'Super', 'Receptionist', 'Cashier', 'Housekeeping']);
+        return $query->whereIn('role', ['Admin', 'Super', 'Receptionist', 'Cashier', 'Housekeeping', 'Restaurant']);
     }
 
     /**
@@ -302,6 +302,7 @@ class User extends Authenticatable
             'Receptionist' => 'Réceptionniste',
             'Cashier' => 'Caissier',
             'Housekeeping' => 'Housekeeping',
+            'Restaurant' => 'Service restaurant',
             'Customer' => 'Client',
         ];
 
@@ -319,6 +320,7 @@ class User extends Authenticatable
             'Receptionist' => 'fas fa-concierge-bell',
             'Cashier' => 'fas fa-cash-register',
             'Housekeeping' => 'fas fa-broom',
+            'Restaurant' => 'fas fa-utensils',
             'Customer' => 'fas fa-user',
         ];
 
@@ -336,6 +338,7 @@ class User extends Authenticatable
             'Receptionist' => 'info',
             'Cashier' => 'success',
             'Housekeeping' => 'warning',
+            'Restaurant' => 'dark',
             'Customer' => 'secondary',
         ];
 
