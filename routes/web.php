@@ -347,9 +347,7 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Customer,Housekeep
         Route::get('/debug', [DashboardController::class, 'debug'])->name('debug');
     });
 
-    Route::get('/home', function () {
-        return redirect()->route('dashboard.index');
-    })->name('home');
+    // Voir plus bas : la page d'atterrissage depend du role.
 
     // ==================== ACTIVITY LOG ====================
     Route::prefix('activity')->name('activity.')->group(function () {
@@ -416,8 +414,13 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Customer,Housekeep
 |
 | La reservation de table du site vitrine, elle, reste publique : elle
 | passe par restaurant/reservation, hors de ce groupe.
+|
+| Le role Restaurant entre ici, mais pas partout : le sous-groupe plus
+| bas lui ferme les recettes, la carte et les annulations. Il a ete cree
+| pour qu'un serveur n'ait plus a etre Receptionist, ce qui lui donnait
+| les arrivees, les paiements de sejour et la caisse.
 */
-Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist']], function () {
+Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist,Restaurant']], function () {
     // ==================== RESTAURANT ====================
     Route::prefix('restaurant')->name('restaurant.')->group(function () {
         // Hub du service
@@ -443,8 +446,7 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist']], f
         // Carte (consultation)
         Route::get('/menus', [RestaurantController::class, 'menus'])->name('menus');
 
-        // Ventes et facture
-        Route::get('/sales', [RestaurantController::class, 'sales'])->name('sales');
+        // Facture d'une commande : le serveur la remet au client
         Route::get('/orders/{id}/invoice', [RestaurantController::class, 'invoice'])->name('orders.invoice');
         Route::put('/orders/{id}/guest-name', [RestaurantController::class, 'updateGuestName'])->name('orders.guest-name');
 
@@ -452,8 +454,10 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist']], f
         Route::get('/api/customers', [RestaurantController::class, 'getCustomers'])->name('api.customers');
         Route::get('/api/menus', [RestaurantController::class, 'getMenus'])->name('api.menus');
 
-        // Gestion de la carte : réservée aux gestionnaires
+        // Recettes et gestion de la carte : hors de portee du service
         Route::middleware('checkrole:Super,Admin,Receptionist')->group(function () {
+            Route::get('/sales', [RestaurantController::class, 'sales'])->name('sales');
+
             Route::get('/menus/create', [RestaurantController::class, 'create'])->name('menus.create');
             Route::post('/menus', [RestaurantController::class, 'store'])->name('menus.store');
             Route::get('/menus/{id}/edit', [RestaurantController::class, 'edit'])->name('menus.edit');
@@ -473,6 +477,21 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist']], f
         });
     });
 });
+
+/*
+| Page d'atterrissage apres connexion.
+|
+| Elle etait dans un groupe checkrole qui ne nomme pas le role
+| Restaurant : CheckRole repondait par un redirect()->back(), juste
+| apres la connexion, c'est-a-dire vers la page de connexion. Un
+| serveur n'aurait pas pu entrer. Elle ne demande donc plus qu'un
+| compte, et oriente selon le role.
+*/
+Route::get('/home', function () {
+    return auth()->user()->role === 'Restaurant'
+        ? redirect()->route('restaurant.index')
+        : redirect()->route('dashboard.index');
+})->middleware('auth')->name('home');
 
 // ==================== DISPONIBILITÉ DES CHAMBRES ====================
 Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Customer,Housekeeping,Receptionist']], function () {
