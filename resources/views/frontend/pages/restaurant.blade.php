@@ -8,7 +8,15 @@
     <section class="m-pagehead">
         <div class="m-hero-media">
             @php
-                $headPhoto = collect(['img/morada/head-restaurant.jpg', 'img/morada/restaurant.jpg', 'img/morada/exp-restaurant.jpg'])->first(fn ($p) => is_file(public_path($p)));
+                // Sans les deux derniers candidats cette page n'avait aucune
+                // photo d'en-tete : juste un bandeau sombre.
+                $headPhoto = collect([
+                    'img/morada/head-restaurant.jpg',
+                    'img/morada/restaurant.jpg',
+                    'img/morada/exp-restaurant.jpg',
+                    'img/morada/galerie/restaurant-01.jpg',
+                    'img/morada/galerie/hero-restaurant-piscine.jpg',
+                ])->first(fn ($p) => is_file(public_path($p)));
             @endphp
             @if($headPhoto)
                 <img src="{{ asset($headPhoto) }}" alt="Gastronomie" fetchpriority="high">

@@ -6,6 +6,12 @@ remplace automatiquement la plaque « Photographie à venir » sur le site.
 
 Si une photo manque, le site reste propre — il n'affiche jamais d'image cassée.
 
+> **Rien n'est vide aujourd'hui.** Chaque emplacement de ce tableau retombe
+> automatiquement sur une vraie photo du lodge rangée dans `galerie/`. Les noms
+> ci-dessous restent des **emplacements réservés** : dès que vous y déposez
+> votre propre photo, elle prend la place de la photo de repli, sans toucher au
+> code. C'est le seul geste à faire.
+
 ---
 
 ## Les indispensables (par ordre d'importance)
@@ -56,6 +62,11 @@ en minuscules et avec des tirets :
 
 > Mieux encore : ajoutez les photos **directement dans le back-office**, chambre
 > par chambre. Elles ont la priorité sur les fichiers de ce dossier.
+
+Si une catégorie n'a ni photo au back-office ni fichier à son nom, le site
+montre une vraie chambre du lodge (`galerie/chambre-02.jpg`) plutôt qu'une
+plaque. Pensez à déposer la bonne photo : c'est celle-là que le client regarde
+avant de réserver.
 
 ---
 

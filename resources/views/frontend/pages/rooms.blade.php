@@ -8,7 +8,14 @@
     <section class="m-pagehead">
         <div class="m-hero-media">
             @php
-                $headPhoto = collect(['img/morada/head-chambres.jpg', 'img/morada/lodge-01.jpg', 'img/accueil.jpg'])->first(fn ($p) => is_file(public_path($p)));
+                // La coursive des chambres plutot que la photo generique,
+                // qui servait deja de bandeau a la page Experiences.
+                $headPhoto = collect([
+                    'img/morada/head-chambres.jpg',
+                    'img/morada/lodge-01.jpg',
+                    'img/morada/galerie/exterieur-02.jpg',
+                    'img/accueil.jpg',
+                ])->first(fn ($p) => is_file(public_path($p)));
             @endphp
             @if($headPhoto)
                 <img src="{{ asset($headPhoto) }}" alt="Chambres &amp; Suites" fetchpriority="high">
