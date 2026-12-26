@@ -5,8 +5,17 @@
 
     $imageRoom = $rooms->first(fn ($r) => $r->relationLoaded('images') && $r->images->isNotEmpty());
     $photo = $imageRoom ? $imageRoom->first_image_url : null;
-    // Repli : une photo déposée au nom de la catégorie, sinon la plaque maison
-    $photoCandidates = array_filter([$photo, 'img/morada/'.Str::slug($type->name).'.jpg']);
+    // Repli, dans l'ordre : la photo saisie au back-office pour la chambre,
+    // puis une photo déposée au nom de la catégorie, puis une vraie chambre
+    // du lodge. Sans ce dernier recours, toute catégorie créée au back-office
+    // affiche « Photographie à venir » sur le site public tant que personne
+    // n'a déposé un fichier à son nom — un aveu de chantier sur une page
+    // commerciale. Les deux premiers candidats restent prioritaires.
+    $photoCandidates = array_filter([
+        $photo,
+        'img/morada/'.Str::slug($type->name).'.jpg',
+        'img/morada/galerie/chambre-02.jpg',
+    ]);
 
     if ($rooms->isNotEmpty()) {
         $minCap = $rooms->min('capacity');

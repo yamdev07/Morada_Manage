@@ -9,8 +9,15 @@
     <section class="m-pagehead">
         <div class="m-hero-media">
             @php
-                $headPhoto = collect(['img/morada/head-services.jpg', 'img/morada/exp-piscine.jpg', 'img/accueil.jpg'])
-                    ->first(fn ($p) => is_file(public_path($p)));
+                // L'emplacement dedie d'abord (le proprietaire peut y deposer sa
+                // photo quand il veut), puis une vraie photo de la galerie, et
+                // seulement en dernier recours l'image generique de l'accueil.
+                $headPhoto = collect([
+                    'img/morada/head-services.jpg',
+                    'img/morada/exp-piscine.jpg',
+                    'img/morada/galerie/hero-facade.jpg',
+                    'img/accueil.jpg',
+                ])->first(fn ($p) => is_file(public_path($p)));
             @endphp
             @if($headPhoto)
                 <img src="{{ asset($headPhoto) }}" alt="Nos expériences" fetchpriority="high">
@@ -45,25 +52,41 @@
                     [
                         'title' => 'La piscine',
                         'text' => "Un bassin bordé de transats, à l'ombre des manguiers. Serviettes fournies, service de boissons en bord de bassin, ouvert du lever au coucher du soleil.",
-                        'photo' => 'img/morada/exp-piscine.jpg',
+                        'photo' => [
+                            'img/morada/exp-piscine.jpg',
+                            'img/morada/galerie/hero-restaurant-piscine.jpg',
+                            'img/morada/galerie/piscine-01.jpg',
+                        ],
                         'tags' => ['Transats & parasols', 'Service au bassin', 'Ouvert toute l\'année'],
                     ],
                     [
                         'title' => 'La table du terroir',
                         'text' => "Amiwo, atassi, poisson braisé au feu de bois et grillades : notre chef cuisine ce que le marché de Covè donne le matin même.",
-                        'photo' => 'img/morada/exp-restaurant.jpg',
+                        'photo' => [
+                            'img/morada/exp-restaurant.jpg',
+                            'img/morada/galerie/restaurant-02.jpg',
+                            'img/morada/galerie/restaurant-03.jpg',
+                        ],
                         'tags' => ['Petit-déjeuner jusqu\'à 11 h', 'Service en chambre', 'Table privatisable'],
                     ],
                     [
                         'title' => 'Nature & excursions',
                         'text' => "Balades guidées dans la vallée du Zou, rencontre des artisans, marchés locaux. Nos équipes vivent ici et organisent tout sur demande.",
-                        'photo' => 'img/morada/exp-nature.jpg',
+                        'photo' => [
+                            'img/morada/exp-nature.jpg',
+                            'img/morada/galerie/exterieur-02.jpg',
+                            'img/morada/galerie/exterieur-01.jpg',
+                        ],
                         'tags' => ['Guides locaux', 'Sur mesure', 'Demi-journée ou journée'],
                     ],
                     [
                         'title' => 'Événements privés',
                         'text' => "Mariages, séminaires, anniversaires : le lodge se privatise entièrement, hébergement et restauration compris.",
-                        'photo' => 'img/morada/exp-evenements.jpg',
+                        'photo' => [
+                            'img/morada/exp-evenements.jpg',
+                            'img/morada/galerie/bar-02.jpg',
+                            'img/morada/galerie/bar-01.jpg',
+                        ],
                         'tags' => ['Privatisation totale', 'Salle de travail', 'Devis sous 48 h'],
                     ],
                 ];
