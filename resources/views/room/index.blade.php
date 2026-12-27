@@ -596,10 +596,10 @@
                         @forelse($rooms as $room)
                         @php
                             // Définir les conditions pour les boutons
-                            $isDirty = $room->roomStatus->name == 'Dirty' || $room->room_status_id == 6;
-                            $isOccupied = $room->roomStatus->name == 'Occupied' || $room->room_status_id == 2;
-                            $isMaintenance = $room->roomStatus->name == 'Maintenance' || $room->room_status_id == 3;
-                            $isAvailable = $room->roomStatus->name == 'Available' || $room->room_status_id == 1;
+                            $isDirty = $room->room_status_id == \App\Models\Room::STATUS_DIRTY;
+                            $isOccupied = $room->room_status_id == \App\Models\Room::STATUS_OCCUPIED;
+                            $isMaintenance = $room->room_status_id == \App\Models\Room::STATUS_MAINTENANCE;
+                            $isAvailable = $room->room_status_id == \App\Models\Room::STATUS_AVAILABLE;
                             
                             $canMarkDirty = !$isDirty && !$isOccupied && !$isMaintenance;
                             $canMarkClean = $isDirty;

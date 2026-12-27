@@ -179,6 +179,8 @@ Route::group(['middleware' => ['auth', 'checkrole:Super,Admin,Receptionist', 'ad
                 ->name('maintenance.toggle');
             Route::post('/{room}/mark-dirty', [RoomController::class, 'markDirty'])
                 ->name('mark-dirty');
+            Route::post('/{room}/mark-clean', [RoomController::class, 'markClean'])
+                ->name('mark-clean');
             Route::get('/{room}/status-history', [RoomController::class, 'statusHistory'])
                 ->name('status.history');
             Route::post('/sync-statuses', [RoomController::class, 'syncStatuses'])
