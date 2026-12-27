@@ -257,7 +257,7 @@ class RoomController extends Controller
         try {
             if ($action === 'start') {
                 // Vérifier si la chambre peut être mise en maintenance
-                if ($room->roomStatus->code === 'occupied') {
+                if ($room->room_status_id === Room::STATUS_OCCUPIED) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Cannot set to maintenance: Room is currently occupied by a guest',
@@ -414,7 +414,7 @@ class RoomController extends Controller
             ->first();
 
         // Si en maintenance, ne pas changer
-        if ($room->roomStatus->code === 'maintenance') {
+        if ($room->room_status_id === Room::STATUS_MAINTENANCE) {
             return;
         }
 
@@ -460,12 +460,12 @@ class RoomController extends Controller
         }
 
         // Vérifier si la chambre peut être marquée comme sale
-        if ($room->roomStatus->code === 'maintenance') {
+        if ($room->room_status_id === Room::STATUS_MAINTENANCE) {
             return redirect()->back()->with('error', 'Cannot mark a maintenance room as dirty');
         }
 
         // Trouver le statut "Dirty" 
-        $dirtyStatus = RoomStatus::where('code', 'dirty')->first();
+        $dirtyStatus = RoomStatus::find(Room::STATUS_DIRTY);
         
         if (! $dirtyStatus) {
             return redirect()->back()->with('error', 'Dirty status not found');
@@ -487,5 +487,47 @@ class RoomController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Room '.$room->number.' marked as dirty');
+    }
+
+    /**
+     * Pendant de markDirty : la liste des chambres affiche un bouton
+     * « Marquer comme propre » des qu'une chambre est sale, mais ni la
+     * route ni cette methode n'existaient. La page entiere tombait donc
+     * en 500 des qu'une seule chambre etait signalee a nettoyer.
+     */
+    public function markClean(Request $request, Room $room)
+    {
+        if (! in_array(auth()->user()->role, ['Super', 'Admin', 'Housekeeping'])) {
+            return redirect()->back()->with('error', 'Permission denied');
+        }
+
+        // Une chambre occupee ou en maintenance ne se libere pas d'un coup
+        // de balai : son statut porte une information plus forte que la
+        // proprete, on ne l'ecrase pas.
+        if (in_array($room->room_status_id, [Room::STATUS_OCCUPIED, Room::STATUS_MAINTENANCE], true)) {
+            return redirect()->back()->with('error', "Cette chambre ne peut pas etre marquee propre dans son etat actuel.");
+        }
+
+        $statutPropre = RoomStatus::find(Room::STATUS_AVAILABLE);
+
+        if (! $statutPropre) {
+            return redirect()->back()->with('error', "Le statut Disponible est introuvable.");
+        }
+
+        DB::table('room_status_history')->insert([
+            'room_id' => $room->id,
+            'old_status_id' => $room->room_status_id,
+            'new_status_id' => $statutPropre->id,
+            'changed_by' => auth()->id(),
+            'reason' => 'Marked as clean',
+            'changed_at' => now(),
+        ]);
+
+        $room->update([
+            'room_status_id' => $statutPropre->id,
+            'needs_cleaning' => false,
+        ]);
+
+        return redirect()->back()->with('success', 'Chambre '.$room->number.' marquee comme propre.');
     }
 }
