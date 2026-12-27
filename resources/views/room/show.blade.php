@@ -352,6 +352,31 @@ body {
 .img-card__img:hover {
     opacity: .9;
 }
+/* Ligne en base dont le fichier a disparu du serveur : on le dit,
+   plutot que de laisser le navigateur afficher une image cassee. */
+.img-card__gone {
+    width: 100%;
+    height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: repeating-linear-gradient(45deg, #f6f3ef, #f6f3ef 10px, #efe9e1 10px, #efe9e1 20px);
+    color: #8a6d3b;
+    font-size: 12px;
+    text-align: center;
+    padding: 10px;
+}
+.img-card__gone i {
+    font-size: 22px;
+    opacity: .65;
+}
+.img-card__gone code {
+    font-size: 10px;
+    color: #a08b6a;
+    word-break: break-all;
+}
 .img-card__foot {
     padding: 12px;
     display: flex;
@@ -629,13 +654,38 @@ body {
                     @endphp
                     
                     @if($images && $images->count() > 0)
+                    @php
+                        // Une ligne en base ne prouve pas que le fichier est la.
+                        $absentes = $images->reject(fn ($i) => $i->existeSurDisque($room))->count();
+                    @endphp
+
+                    @if($absentes > 0)
+                    <div class="alert alert-warning" style="font-size:13px;margin-bottom:14px">
+                        <i class="fas fa-triangle-exclamation" style="margin-right:6px"></i>
+                        <strong>{{ $absentes }} {{ $absentes > 1 ? 'photos sont enregistrées mais leurs fichiers sont absents' : 'photo est enregistrée mais son fichier est absent' }} du serveur.</strong>
+                        Supprimez {{ $absentes > 1 ? 'ces fiches' : 'cette fiche' }} ci-dessous, puis renvoyez {{ $absentes > 1 ? 'les photos' : 'la photo' }}.
+                    </div>
+                    @endif
+
                     <div class="img-grid">
                         @foreach ($images as $image)
+                        @php
+                            $presente = $image->existeSurDisque($room);
+                            $urlPhoto = $image->getRoomImage($room);
+                        @endphp
                         <div class="img-card">
-                            <img src="{{ asset('img/room/' . $room->number . '/' . $image->url) }}" 
+                            @if($presente)
+                            <img src="{{ $urlPhoto }}" 
                                  class="img-card__img" 
                                  alt="Room Image"
-                                 onclick="openImageModal('{{ asset('img/room/' . $room->number . '/' . $image->url) }}')">
+                                 onclick="openImageModal('{{ $urlPhoto }}')">
+                            @else
+                            <div class="img-card__gone">
+                                <i class="fas fa-image"></i>
+                                <strong>Fichier absent du serveur</strong>
+                                <code>{{ $image->url }}</code>
+                            </div>
+                            @endif
                             <div class="img-card__foot">
                                 <span class="img-date">
                                     <i class="fas fa-calendar-alt"></i>
