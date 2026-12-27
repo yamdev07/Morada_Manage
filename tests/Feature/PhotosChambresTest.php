@@ -6,6 +6,7 @@ use App\Models\Image;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /**
@@ -99,6 +100,112 @@ class PhotosChambresTest extends TestCase
 
         $this->assertStringContainsString('Fichier absent du serveur', $html);
         $this->assertStringContainsString($image->url, $html);
+    }
+
+    /**
+     * Le vrai parcours : un administrateur envoie une photo depuis la fiche
+     * de la chambre. Le fichier doit atterrir sur le disque, à l'endroit
+     * exact que la page relit ensuite pour l'afficher.
+     */
+    public function test_un_envoi_depuis_le_back_office_depose_le_fichier_et_l_affiche(): void
+    {
+        $room = $this->chambre();
+        $dossier = public_path('img/room/'.$room->number);
+        $nom = 'essai-envoi-'.uniqid().'.jpg';
+
+        $reponse = $this->actingAs($this->admin())->post(
+            '/room/'.$room->id.'/image/upload',
+            ['image' => UploadedFile::fake()->image($nom, 1400, 1000)]
+        );
+
+        try {
+            $reponse->assertRedirect(route('room.show', ['room' => $room->id]));
+            $reponse->assertSessionHas('success');
+            $reponse->assertSessionMissing('failed');
+
+            // 1. La ligne existe en base...
+            $image = Image::where('room_id', $room->id)->where('url', $nom)->first();
+            $this->assertNotNull($image, "Aucune fiche de photo n'a été créée.");
+
+            // 2. ... et le fichier existe vraiment, au bon endroit.
+            $this->assertFileExists($dossier.'/'.$nom);
+            $this->assertTrue($image->existeSurDisque($room));
+
+            // 3. La photo a bien été redimensionnée à 1000 px au plus.
+            [$largeur, $hauteur] = getimagesize($dossier.'/'.$nom);
+            $this->assertLessThanOrEqual(1000, max($largeur, $hauteur));
+
+            // 4. La fiche de la chambre l'affiche, sans bandeau d'alerte.
+            $html = $this->actingAs($this->admin())
+                ->get('/room/'.$room->id)
+                ->assertStatus(200)
+                ->getContent();
+
+            $this->assertStringContainsString($image->getRoomImage($room), $html);
+            $this->assertStringNotContainsString('Fichier absent du serveur', $html);
+        } finally {
+            @unlink($dossier.'/'.$nom);
+            @rmdir($dossier);
+        }
+    }
+
+    /**
+     * Une photo refusée ne doit laisser aucune trace : c'est l'inverse de
+     * ce qui s'est produit le 17 décembre, où la base gardait des fiches
+     * sans fichier.
+     */
+    public function test_un_envoi_refuse_ne_cree_aucune_fiche(): void
+    {
+        $room = $this->chambre();
+        $avant = Image::where('room_id', $room->id)->count();
+
+        $this->actingAs($this->admin())
+            ->post('/room/'.$room->id.'/image/upload', [
+                'image' => UploadedFile::fake()->create('document.pdf', 120, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('image');
+
+        $this->assertSame(
+            $avant,
+            Image::where('room_id', $room->id)->count(),
+            'Un envoi refusé a quand même créé une fiche de photo.'
+        );
+    }
+
+    /**
+     * Les photos du lodge arrivent de WhatsApp : extension .jpeg et nom
+     * truffé d'espaces et de parenthèses. La règle de validation ne liste
+     * que « png,jpg » ; ce test vérifie qu'un .jpeg passe quand même, et
+     * qu'un tel nom survit à l'aller-retour jusqu'à l'affichage.
+     */
+    public function test_une_photo_jpeg_au_nom_whatsapp_passe_de_bout_en_bout(): void
+    {
+        $room = $this->chambre();
+        $dossier = public_path('img/room/'.$room->number);
+        $nom = 'WhatsApp Image 2026-12-17 at 16.07.06 (1).jpeg';
+
+        $reponse = $this->actingAs($this->admin())->post(
+            '/room/'.$room->id.'/image/upload',
+            ['image' => UploadedFile::fake()->image($nom, 1200, 900)]
+        );
+
+        try {
+            $reponse->assertSessionHasNoErrors();
+            $reponse->assertSessionHas('success');
+
+            $image = Image::where('room_id', $room->id)->where('url', $nom)->first();
+            $this->assertNotNull($image, 'Un fichier .jpeg a été refusé par la validation.');
+            $this->assertFileExists($dossier.'/'.$nom);
+
+            // L'adresse servie doit être encodée, sinon espaces et
+            // parenthèses cassent le lien dans certains navigateurs.
+            $url = $image->getRoomImage($room);
+            $this->assertStringContainsString('%20', $url);
+            $this->assertStringContainsString('%281%29', $url);
+        } finally {
+            @unlink($dossier.'/'.$nom);
+            @rmdir($dossier);
+        }
     }
 
     /** Le site public ne montre jamais d'image cassée au client. */
