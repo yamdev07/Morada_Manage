@@ -208,6 +208,34 @@ class PhotosChambresTest extends TestCase
         }
     }
 
+    /**
+     * Le serveur refuse tout fichier de plus de 2 Mo. Le message doit dire
+     * pourquoi, en français, sinon l'utilisateur lit « le champ image est
+     * obligatoire » alors qu'il vient de choisir une photo.
+     */
+    public function test_une_photo_trop_lourde_est_refusee_avec_un_message_clair(): void
+    {
+        $room = $this->chambre();
+        $avant = Image::where('room_id', $room->id)->count();
+
+        $reponse = $this->actingAs($this->admin())->post(
+            '/room/'.$room->id.'/image/upload',
+            ['image' => UploadedFile::fake()->create('enorme.jpg', 5000, 'image/jpeg')]
+        );
+
+        $reponse->assertSessionHasErrors('image');
+
+        $message = session('errors')->first('image');
+        $this->assertStringContainsString('lourde', $message, "Message peu clair : {$message}");
+        $this->assertStringContainsString('Mo', $message);
+
+        $this->assertSame(
+            $avant,
+            Image::where('room_id', $room->id)->count(),
+            'Une photo refusée a créé une fiche.'
+        );
+    }
+
     /** Le site public ne montre jamais d'image cassée au client. */
     public function test_le_site_public_remplace_une_photo_absente(): void
     {
