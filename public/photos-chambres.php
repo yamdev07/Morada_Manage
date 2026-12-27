@@ -326,4 +326,43 @@ if ($action === 'chercher') {
     echo "  correspondances   : $trouves\n";
 }
 
+/* ------------------------------------------------------------------ */
+/* Essai d'ecriture : le prochain envoi aboutira-t-il ?                */
+/* ------------------------------------------------------------------ */
+
+if ($action === 'essai') {
+    echo "\n--- Essai d'ecriture dans le dossier des photos ---\n";
+
+    // Exactement le chemin que calcule ImageController::store(), donc
+    // public_path('img/room/<numero>') une fois usePublicPath applique.
+    $dossier = $servi.'/img/room/_essai';
+    $fichier = $dossier.'/essai avec espaces (1).txt';
+
+    if (! @is_dir($dossier) && ! @mkdir($dossier, 0755, true) && ! @is_dir($dossier)) {
+        echo "  ECHEC : impossible de creer $dossier\n";
+        echo "  -> le prochain envoi de photo echouera aussi.\n";
+    } elseif (@file_put_contents($fichier, 'essai') === false) {
+        echo "  ECHEC : dossier cree mais fichier non ecrit.\n";
+    } else {
+        echo "  dossier cree  : $dossier\n";
+        echo "  fichier ecrit : ".basename($fichier)."\n";
+        echo "  proprietaire  : ".(function_exists('posix_getpwuid')
+            ? (posix_getpwuid(fileowner($fichier))['name'] ?? '?')
+            : fileowner($fichier))."\n";
+        echo "  droits        : ".substr(sprintf('%o', fileperms($fichier)), -4)."\n";
+        echo "  URL a tester  : https://moradalodge.com/img/room/_essai/".rawurlencode(basename($fichier))."\n";
+    }
+}
+
+if ($action === 'nettoyer-essai') {
+    $dossier = $servi.'/img/room/_essai';
+    foreach ((@scandir($dossier) ?: []) as $e) {
+        if ($e !== '.' && $e !== '..') {
+            @unlink($dossier.'/'.$e);
+        }
+    }
+    @rmdir($dossier);
+    echo "\nEssai nettoye : ".(@is_dir($dossier) ? 'ECHEC' : 'OK')."\n";
+}
+
 echo "\n=== FIN ===\n";
