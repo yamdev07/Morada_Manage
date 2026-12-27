@@ -47,19 +47,10 @@
                     <!-- Image principale -->
                     <div class="main-image-container mb-3">
                         @php
-                            // Images de haute qualité pour la chambre
-                            $roomImages = [
-                                'https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80',
-                                'https://images.unsplash.com/photo-1611892440507-42a662e3ab78?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80',
-                                'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'
-                            ];
-                            $mainImage = $roomImages[0]; // Image principale par défaut
-                            
-                            // Utiliser les images locales si elles existent
-                            $localImage = 'img/room/room1.jpg';
-                            if(file_exists(public_path($localImage))) {
-                                $mainImage = asset($localImage);
-                            }
+                            // Meme defaut que sur la liste : l'image principale etait
+                            // une photo de stock, alors que les miniatures juste en
+                            // dessous montrent les vraies photos de la chambre.
+                            $mainImage = $room->firstImage();
                         @endphp
                         
                         <img src="{{ $mainImage }}" 

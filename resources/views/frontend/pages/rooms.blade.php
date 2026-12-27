@@ -195,21 +195,15 @@
                         <!-- Image -->
                         <div class="room-image-container" style="height: 250px; overflow: hidden;">
                             @php
-                                // Images de haute qualité pour les chambres
-                                $roomImages = [
-                                    'https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                                    'https://images.unsplash.com/photo-1611892440507-42a662e3ab78?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                                    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                                    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                                    'https://images.unsplash.com/photo-1596394632027-86b0aafe782c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-                                ];
-                                $imageUrl = $roomImages[$loop->index % 5]; // Utiliser une image différente pour chaque chambre
-                                
-                                // Alternative: utiliser les images locales si elles existent
-                                $localImage = 'img/room/room' . (($loop->index % 3) + 1) . '.jpg';
-                                if(file_exists(public_path($localImage))) {
-                                    $imageUrl = asset($localImage);
-                                }
+                                // La photo que le proprietaire a deposee au back-office.
+                                // Cette carte affichait auparavant cinq photos de stock
+                                // Unsplash — des chambres d'autres hotels — en ignorant
+                                // completement les photos du lodge, pendant que le badge
+                                // en bas a droite en comptait quatre. Quand Unsplash ne
+                                // repondait pas, le onerror affichait « Photographie a
+                                // venir » : une carte commerciale qui s'excuse d'etre vide
+                                // alors que les photos existent.
+                                $imageUrl = $room->firstImage();
                             @endphp
                             <img src="{{ $imageUrl }}"
                                  class="card-img-top room-image"
@@ -416,7 +410,7 @@
 /* ── HERO ── */
 .hero-section-rooms {
     background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)),
-                url('https://images.unsplash.com/photo-1584132967334-10e028bd69f7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+                url('{{ Helper::photo(['img/morada/head-chambres.jpg', 'img/morada/galerie/chambre-02.jpg', 'img/morada/galerie/exterieur-02.jpg']) }}');
     background-size: cover;
     background-position: center;
     color: white;

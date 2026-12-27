@@ -62,7 +62,7 @@ body { font-family: var(--font); background: var(--surface); }
 /* Hero */
 .hero-reservation {
     background: linear-gradient(rgba(112,72,56,.85), rgba(112,72,56,.85)),
-                url('https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920') center/cover;
+                url('{{ Helper::photo(['img/morada/head-reservation.jpg', 'img/morada/galerie/chambre-02.jpg', 'img/morada/galerie/hero-facade.jpg']) }}') center/cover;
     color: white; padding: 100px 0 60px; text-align: center;
 }
 .hero-reservation h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem; font-family: var(--font); }

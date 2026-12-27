@@ -376,7 +376,7 @@
 <style>
 .hero-section-contact {
     background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), 
-                url('https://images.unsplash.com/photo-1522798514-97ceb8c4f1c8?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+                url('{{ Helper::photo(['img/morada/head-contact.jpg', 'img/morada/galerie/hero-facade.jpg', 'img/morada/galerie/exterieur-01.jpg']) }}');
     background-size: cover;
     background-position: center;
     color: white;
