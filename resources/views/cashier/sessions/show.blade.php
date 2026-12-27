@@ -326,7 +326,7 @@
                             </span>
                         </td>
                         <td>
-                            <a href="{{ route('payment.show', $payment) }}" class="btn btn-sm btn-info btn-icon">
+                            <a href="{{ route('payments.invoice', $payment) }}" class="btn btn-sm btn-info btn-icon">
                                 <i class="fas fa-eye"></i>
                             </a>
                         </td>

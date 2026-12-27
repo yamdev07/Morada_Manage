@@ -96,6 +96,8 @@ Route::group(['middleware' => 'guest'], function () {
 // ==================== ROUTES SUPER ADMIN SEULEMENT ====================
 Route::group(['middleware' => ['auth', 'checkrole:Super']], function () {
     Route::resource('user', UserController::class);
+    Route::post('/user/{user}/reset-password', [UserController::class, 'resetPassword'])
+        ->name('user.password.reset');
 
     // Routes supplementaires retirees : UserController n'implemente ni
     // resetPassword, ni toggleStatus, ni activity, ni export. Aucun lien de

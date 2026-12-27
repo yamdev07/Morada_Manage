@@ -67,7 +67,7 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <a href="{{ route('transaction.show.public', $transaction->id) }}" 
+                                        <a href="{{ route('transaction.show.customer', $transaction->id) }}" 
                                            class="btn btn-sm btn-info">
                                             <i class="fas fa-eye"></i>
                                         </a>

@@ -883,11 +883,14 @@ body {
                             </a>
                             @if(($currentTransaction->status ?? '') == 'active')
                                 @if($canCheckOut)
-                                <a href="{{ route('transaction.check-out', ['transaction' => $currentTransaction->id]) }}" 
-                                   class="btn btn--warning"
-                                   onclick="return confirm('Êtes-vous sûr de vouloir faire le check-out ?');">
-                                    <i class="fas fa-sign-out-alt"></i> Check-out
-                                </a>
+                                <form action="{{ route('transaction.mark-departed', $currentTransaction->id) }}"
+                                      method="POST" style="display:inline"
+                                      onsubmit="return confirm('Êtes-vous sûr de vouloir faire le check-out ?');">
+                                    @csrf
+                                    <button type="submit" class="btn btn--warning">
+                                        <i class="fas fa-sign-out-alt"></i> Check-out
+                                    </button>
+                                </form>
                                 @else
                                 <button class="btn btn--warning" disabled title="Seul le personnel de réception peut faire le check-out">
                                     <i class="fas fa-sign-out-alt"></i> Check-out

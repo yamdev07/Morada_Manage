@@ -213,7 +213,7 @@
                                 All rooms are available or checked out.
                             </p>
                             <div class="d-flex justify-content-center gap-3">
-                                <a href="{{ route('dashboard') }}" class="btn btn-primary">
+                                <a href="{{ route('dashboard.index') }}" class="btn btn-primary">
                                     <i class="fas fa-tachometer-alt me-2"></i> Back to Dashboard
                                 </a>
                                 <a href="{{ route('room.index') }}" class="btn btn-outline-primary">

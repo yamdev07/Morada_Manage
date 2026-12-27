@@ -453,16 +453,6 @@
                                         data-bs-target="#resetPasswordModal">
                                     <i class="fas fa-key me-2"></i>Réinitialiser le mot de passe
                                 </button>
-                                
-                                <button class="btn btn-outline-warning" 
-                                        data-bs-toggle="modal" 
-                                        data-bs-target="#toggleStatusModal">
-                                    @if($user->is_active)
-                                    <i class="fas fa-user-slash me-2"></i>Désactiver le compte
-                                    @else
-                                    <i class="fas fa-user-check me-2"></i>Activer le compte
-                                    @endif
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -504,52 +494,6 @@
     </div>
 </div>
 
-<!-- Modal d'activation/désactivation -->
-<div class="modal fade" id="toggleStatusModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    @if($user->is_active)
-                    <i class="fas fa-user-slash me-2"></i>Désactiver le compte
-                    @else
-                    <i class="fas fa-user-check me-2"></i>Activer le compte
-                    @endif
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                @if($user->is_active)
-                <p>Êtes-vous sûr de vouloir désactiver le compte de <strong>{{ $user->name }}</strong> ?</p>
-                <div class="alert alert-warning">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    L'utilisateur ne pourra plus se connecter jusqu'à réactivation.
-                </div>
-                @else
-                <p>Êtes-vous sûr de vouloir activer le compte de <strong>{{ $user->name }}</strong> ?</p>
-                <div class="alert alert-success">
-                    <i class="fas fa-check-circle me-2"></i>
-                    L'utilisateur pourra à nouveau se connecter.
-                </div>
-                @endif
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                <form action="{{ route('user.toggle.status', $user) }}" method="POST">
-                    @csrf
-                    @method('PATCH')
-                    <button type="submit" class="btn btn-warning">
-                        @if($user->is_active)
-                        <i class="fas fa-user-slash me-1"></i>Désactiver
-                        @else
-                        <i class="fas fa-user-check me-1"></i>Activer
-                        @endif
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
 @endif
 
 <!-- Style pour les badges violets -->
