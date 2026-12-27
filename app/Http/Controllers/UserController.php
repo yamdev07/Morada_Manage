@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Repositories\Interface\UserRepositoryInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
 
 class UserController extends Controller
 {
@@ -191,5 +192,28 @@ class UserController extends Controller
         if (Auth::user()->role !== 'Super') {
             abort(403, 'Unauthorized: Super Admin privileges required.');
         }
+    }
+
+    /**
+     * Envoie a l'utilisateur le courriel de reinitialisation de mot de
+     * passe. La fiche proposait deja ce bouton et promettait l'envoi,
+     * mais ni la route ni la methode n'existaient : la page tombait en
+     * 500 avant meme de s'afficher.
+     */
+    public function resetPassword(User $user)
+    {
+        if (Auth::user()->role !== 'Super') {
+            abort(403, 'Unauthorized: Super Admin privileges required.');
+        }
+
+        $statut = Password::sendResetLink(['email' => $user->email]);
+
+        if ($statut === Password::RESET_LINK_SENT) {
+            return redirect()->route('user.show', $user)
+                ->with('success', 'Un courriel de réinitialisation a été envoyé à '.$user->email.'.');
+        }
+
+        return redirect()->route('user.show', $user)
+            ->with('failed', "Le courriel n'a pas pu être envoyé : ".__($statut));
     }
 }

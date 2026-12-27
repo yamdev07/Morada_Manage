@@ -655,7 +655,7 @@
                             <div class="room-type">{{ $room->type->name ?? 'Standard' }}</div>
                             <div class="room-meta"><i class="fas fa-user"></i> {{ $room->capacity }} pers.</div>
                             <div class="room-status red"><i class="fas fa-exclamation-circle"></i> À nettoyer</div>
-                            <form action="{{ route('housekeeping.clean-room', $room->id) }}" method="POST">
+                            <form action="{{ route('housekeeping.mark-cleaned', $room->id) }}" method="POST">
                                 @csrf
                                 <button class="clean-btn red"><i class="fas fa-check-circle"></i> Marquer nettoyée</button>
                             </form>

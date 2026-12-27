@@ -214,7 +214,7 @@
                                                     </li>
                                                     <li>
                                                         <a class="dropdown-item" 
-                                                           href="{{ route('housekeeping.show-maintenance-form', $room->id) }}">
+                                                           href="{{ route('housekeeping.maintenance-form', $room->id) }}">
                                                             <i class="fas fa-tools me-2"></i>
                                                             Maintenance
                                                         </a>
