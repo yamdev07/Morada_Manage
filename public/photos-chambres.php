@@ -270,4 +270,60 @@ if (! $aDeplacer) {
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Recherche sur tout le compte                                        */
+/* ------------------------------------------------------------------ */
+
+if ($action === 'chercher') {
+    echo "\n--- Recherche des fichiers sur tout le compte ---\n";
+
+    $zones = [];
+    foreach (explode(PATH_SEPARATOR, (string) @ini_get('open_basedir')) as $zone) {
+        $zone = rtrim(trim($zone), '/');
+        if ($zone !== ''
+            && ! preg_match('#^/(usr|etc|dev|proc|sys|var/lib)(/|$)#', $zone)
+            && @is_dir($zone)) {
+            $zones[] = $zone;
+        }
+    }
+    if (! $zones) {
+        $zones[] = dirname(__DIR__);
+    }
+
+    $trouves = 0;
+    $examinés = 0;
+    foreach ($zones as $zone) {
+        echo "  zone : $zone\n";
+        $pile = [[$zone, 0]];
+        while ($pile) {
+            [$dossier, $niveau] = array_pop($pile);
+            if ($niveau > 8) {
+                continue;
+            }
+            foreach ((@scandir($dossier) ?: []) as $e) {
+                if ($e === '.' || $e === '..'
+                    || in_array($e, ['vendor', 'node_modules', '.git', 'cache'], true)) {
+                    continue;
+                }
+                $chemin = $dossier.'/'.$e;
+                if (@is_link($chemin)) {
+                    continue;
+                }
+                if (@is_dir($chemin)) {
+                    $pile[] = [$chemin, $niveau + 1];
+                } else {
+                    $examinés++;
+                    if (stripos($e, 'WhatsApp Image') !== false
+                        || preg_match('/\.(jpe?g|png|webp)$/i', $e) && stripos($chemin, '/img/room') !== false) {
+                        $trouves++;
+                        echo sprintf("    TROUVE  %s  (%s octets)\n", $chemin, number_format((int) @filesize($chemin), 0, ',', ' '));
+                    }
+                }
+            }
+        }
+    }
+    echo "  fichiers examines : $examinés\n";
+    echo "  correspondances   : $trouves\n";
+}
+
 echo "\n=== FIN ===\n";
