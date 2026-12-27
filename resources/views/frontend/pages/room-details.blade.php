@@ -82,8 +82,11 @@
                     <div class="row g-2">
                         @foreach($room->images as $index => $image)
                             @php
-                                $thumbPath = 'img/room/' . $room->number . '/' . $image->url;
-                                $thumbUrl = file_exists(public_path($thumbPath)) ? asset($thumbPath) : Helper::defaultRoomImage();
+                                // Le modèle sait où vit le fichier et encode le nom :
+                                // beaucoup de photos portent des espaces et des parenthèses.
+                                $thumbUrl = $image->existeSurDisque($room)
+                                    ? $image->getRoomImage($room)
+                                    : Helper::defaultRoomImage();
                             @endphp
                             <div class="col-3">
                                 <img src="{{ $thumbUrl }}" 
@@ -254,11 +257,9 @@
                         <div class="room-card-image">
                             @php
                                 $relatedImage = Helper::defaultRoomImage();
-                                if($relatedRoom->images && $relatedRoom->images->count() > 0) {
-                                    $testPath = 'img/room/' . $relatedRoom->number . '/' . $relatedRoom->images->first()->url;
-                                    if(file_exists(public_path($testPath))) {
-                                        $relatedImage = asset($testPath);
-                                    }
+                                $premiere = $relatedRoom->images?->first();
+                                if ($premiere && $premiere->existeSurDisque($relatedRoom)) {
+                                    $relatedImage = $premiere->getRoomImage($relatedRoom);
                                 }
                             @endphp
                             <img src="{{ $relatedImage }}" alt="{{ $relatedRoom->name }}">
@@ -650,8 +651,9 @@ const images = [
     @if($room->images && $room->images->count() > 0)
         @foreach($room->images as $image)
             @php
-                $imgPath = 'img/room/' . $room->number . '/' . $image->url;
-                $imgUrl = file_exists(public_path($imgPath)) ? asset($imgPath) : asset('img/room/gamesetting.png');
+                $imgUrl = $image->existeSurDisque($room)
+                    ? $image->getRoomImage($room)
+                    : Helper::defaultRoomImage();
             @endphp
             '{{ $imgUrl }}',
         @endforeach

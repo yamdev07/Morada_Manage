@@ -181,19 +181,19 @@ class Room extends Model
      */
     public function firstImage()
     {
-        if ($this->relationLoaded('images') && $this->images->isNotEmpty()) {
-            $firstImage = $this->images->first();
+        $images = $this->relationLoaded('images')
+            ? $this->images
+            : $this->images()->get();
 
-            if (method_exists($firstImage, 'getRoomImage')) {
-                return $firstImage->getRoomImage($this);
+        // Une ligne dans la table `images` ne prouve pas que le fichier est
+        // sur le serveur : trente photos enregistrees le 17 decembre 2026
+        // n'ont laisse aucun fichier. On retient donc la premiere photo
+        // reellement presente, et a defaut l'illustration maison, pour ne
+        // jamais servir une image cassee a un client.
+        foreach ($images as $image) {
+            if ($image->existeSurDisque($this)) {
+                return $image->getRoomImage($this);
             }
-
-            return $firstImage->url ?? \App\Helpers\Helper::defaultRoomImage();
-        }
-
-        $image = $this->images()->first();
-        if ($image) {
-            return $image->getRoomImage($this);
         }
 
         return \App\Helpers\Helper::defaultRoomImage();

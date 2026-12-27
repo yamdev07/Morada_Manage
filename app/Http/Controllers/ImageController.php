@@ -22,10 +22,33 @@ class ImageController extends Controller
             File::makeDirectory($path, 0755, true);
         }
 
+        if (! is_dir($path) || ! is_writable($path)) {
+            return redirect()
+                ->route('room.show', ['room' => $room->id])
+                ->with('failed', "Le dossier des photos n'est pas accessible en écriture sur le serveur. La photo n'a pas été enregistrée.");
+        }
+
         $file = $request->file('image');
 
-        // Upload de l'image
-        $lastFileName = $this->imageRepository->uploadImage($path, $file);
+        try {
+            $lastFileName = $this->imageRepository->uploadImage($path, $file);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('room.show', ['room' => $room->id])
+                ->with('failed', "La photo n'a pas pu être enregistrée : ".$e->getMessage());
+        }
+
+        // Le fichier a-t-il reellement atterri ? Trente photos ont ete
+        // inscrites en base le 17 decembre 2026 sans qu'aucun fichier ne
+        // survive : la fiche annoncait des photos que la page ne pouvait
+        // pas afficher. Une ligne ne doit exister que si le fichier existe.
+        if (! is_file($path.'/'.$lastFileName)) {
+            return redirect()
+                ->route('room.show', ['room' => $room->id])
+                ->with('failed', "Le fichier n'a pas été écrit sur le serveur. Aucune photo n'a été ajoutée à la fiche.");
+        }
 
         // Créer l'enregistrement Image
         Image::create([
